@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  Banknote,
   CheckCircle2,
   ClipboardList,
   FileDiff,
@@ -101,6 +102,11 @@ export function AppShell({
             label: "Review Keuangan",
             to: "/finance/reviews" as const,
             icon: <FileSearch className="h-5 w-5" />,
+          },
+          {
+            label: "Realisasi Keuangan",
+            to: "/finance/transactions" as const,
+            icon: <Banknote className="h-5 w-5" />,
           },
         ]
       : []),

@@ -223,6 +223,116 @@ export interface CreateBudgetRevisionPayload {
   proposed_items: ProposedBudgetItemPayload[];
 }
 
+export interface BudgetTransaction {
+  id: string;
+  program_id: string;
+  program?: Program;
+  budget_item_id: string;
+  budget_item?: ProgramBudget;
+  transaction_date: string;
+  description: string;
+  amount: number;
+  receipt_url: string | null;
+  recorded_by: string;
+  recorder: AuthUser;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ProgramBudgetItemSummary {
+  budget_item_id: string;
+  item_name: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  budget_amount: number;
+  spent_amount: number;
+  remaining_amount: number;
+  transaction_count: number;
+  utilization_percent: number;
+  is_over_budget: boolean;
+}
+
+export interface ProgramBudgetSummary {
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  program_status: ProgramStatus;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  transaction_count: number;
+  utilization_percent: number;
+  is_over_budget: boolean;
+  items: ProgramBudgetItemSummary[];
+}
+
+export interface RealizationOverviewItem {
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  program_status: ProgramStatus;
+  work_year_id: string;
+  work_year: number;
+  division_id: string;
+  division_name: string;
+  pic_name: string;
+  budget_item_count: number;
+  transaction_count: number;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+  is_over_budget: boolean;
+}
+
+export interface RealizationOverviewMeta {
+  total_programs: number;
+  grand_total_budget: number;
+  grand_total_spent: number;
+  grand_total_remain: number;
+  utilization_percent: number;
+  total_transactions: number;
+}
+
+export interface TransactionLedgerMeta {
+  total_transactions: number;
+  total_amount: number;
+}
+
+export interface TransactionUpsertPayload {
+  budget_item_id: string;
+  transaction_date: string;
+  description: string;
+  amount: number;
+  receipt_url?: string;
+}
+
+export interface ProgramTransactionsFilters {
+  budget_item_id?: string;
+  start_date?: string;
+  end_date?: string;
+  search?: string;
+}
+
+export interface RealizationOverviewFilters {
+  status?: string;
+  work_year_id?: string;
+  division_id?: string;
+  search?: string;
+}
+
+export interface AllTransactionsFilters {
+  work_year_id?: string;
+  division_id?: string;
+  program_id?: string;
+  budget_item_id?: string;
+  start_date?: string;
+  end_date?: string;
+  search?: string;
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
@@ -540,6 +650,86 @@ export const financeApi = {
         body: JSON.stringify(payload),
       },
     ),
+
+  getProgramSummary: (programId: string) =>
+    request<{ data: ProgramBudgetSummary }>(
+      `/programs/${programId}/budget-summary`,
+    ),
+
+  listProgramTransactions: (
+    programId: string,
+    filters: ProgramTransactionsFilters = {},
+  ) => {
+    const params = new URLSearchParams();
+    if (filters.budget_item_id)
+      params.set("budget_item_id", filters.budget_item_id);
+    if (filters.start_date) params.set("start_date", filters.start_date);
+    if (filters.end_date) params.set("end_date", filters.end_date);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{
+      data: BudgetTransaction[];
+      summary: ProgramBudgetSummary;
+    }>(`/programs/${programId}/budget-transactions${qs ? `?${qs}` : ""}`);
+  },
+
+  createTransaction: (programId: string, payload: TransactionUpsertPayload) =>
+    request<{
+      message: string;
+      data: BudgetTransaction;
+      summary: ProgramBudgetSummary;
+    }>(`/programs/${programId}/budget-transactions`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  listRealizationOverview: (filters: RealizationOverviewFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.status) params.set("status", filters.status);
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{
+      data: RealizationOverviewItem[];
+      meta: RealizationOverviewMeta;
+    }>(`/finance/realizations/overview${qs ? `?${qs}` : ""}`);
+  },
+
+  listAllTransactions: (filters: AllTransactionsFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.program_id) params.set("program_id", filters.program_id);
+    if (filters.budget_item_id)
+      params.set("budget_item_id", filters.budget_item_id);
+    if (filters.start_date) params.set("start_date", filters.start_date);
+    if (filters.end_date) params.set("end_date", filters.end_date);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{
+      data: BudgetTransaction[];
+      meta: TransactionLedgerMeta;
+    }>(`/finance/transactions${qs ? `?${qs}` : ""}`);
+  },
+
+  updateTransaction: (txId: string, payload: TransactionUpsertPayload) =>
+    request<{
+      message: string;
+      data: BudgetTransaction;
+      summary: ProgramBudgetSummary;
+    }>(`/finance/transactions/${txId}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteTransaction: (txId: string) =>
+    request<{
+      message: string;
+      summary: ProgramBudgetSummary;
+    }>(`/finance/transactions/${txId}`, {
+      method: "DELETE",
+    }),
 };
 
 export const budgetRevisionsApi = {

@@ -16,6 +16,7 @@ import { Route as BudgetRevisionsRouteImport } from './routes/budget-revisions'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as FinanceReviewsRouteImport } from './routes/finance/reviews'
+import { Route as FinanceTransactionsRouteImport } from './routes/finance/transactions'
 import { Route as ProgramsIndexRouteImport } from './routes/programs/index'
 import { Route as ProgramsNewRouteImport } from './routes/programs/new'
 import { Route as ProgramsProgramIdIndexRouteImport } from './routes/programs/$programId/index'
@@ -56,6 +57,11 @@ const FinanceReviewsRoute = FinanceReviewsRouteImport.update({
   path: '/finance/reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
+const FinanceTransactionsRoute = FinanceTransactionsRouteImport.update({
+  id: '/finance/transactions',
+  path: '/finance/transactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ProgramsIndexRoute = ProgramsIndexRouteImport.update({
   id: '/programs/',
   path: '/programs/',
@@ -85,6 +91,7 @@ export interface FileRoutesByFullPath {
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
   '/finance/reviews': typeof FinanceReviewsRoute
+  '/finance/transactions': typeof FinanceTransactionsRoute
   '/programs/new': typeof ProgramsNewRoute
   '/programs/': typeof ProgramsIndexRoute
   '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
   '/finance/reviews': typeof FinanceReviewsRoute
+  '/finance/transactions': typeof FinanceTransactionsRoute
   '/programs/new': typeof ProgramsNewRoute
   '/programs': typeof ProgramsIndexRoute
   '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
   '/finance/reviews': typeof FinanceReviewsRoute
+  '/finance/transactions': typeof FinanceTransactionsRoute
   '/programs/new': typeof ProgramsNewRoute
   '/programs/': typeof ProgramsIndexRoute
   '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
@@ -127,6 +136,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/login'
     | '/finance/reviews'
+    | '/finance/transactions'
     | '/programs/new'
     | '/programs/'
     | '/programs/$programId/edit'
@@ -140,6 +150,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/login'
     | '/finance/reviews'
+    | '/finance/transactions'
     | '/programs/new'
     | '/programs'
     | '/programs/$programId/edit'
@@ -153,6 +164,7 @@ export interface FileRouteTypes {
     | '/dashboard'
     | '/login'
     | '/finance/reviews'
+    | '/finance/transactions'
     | '/programs/new'
     | '/programs/'
     | '/programs/$programId/edit'
@@ -167,6 +179,7 @@ export interface RootRouteChildren {
   DashboardRoute: typeof DashboardRoute
   LoginRoute: typeof LoginRoute
   FinanceReviewsRoute: typeof FinanceReviewsRoute
+  FinanceTransactionsRoute: typeof FinanceTransactionsRoute
   ProgramsNewRoute: typeof ProgramsNewRoute
   ProgramsIndexRoute: typeof ProgramsIndexRoute
   ProgramsProgramIdEditRoute: typeof ProgramsProgramIdEditRoute
@@ -224,6 +237,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof FinanceReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/finance/transactions': {
+      id: '/finance/transactions'
+      path: '/finance/transactions'
+      fullPath: '/finance/transactions'
+      preLoaderRoute: typeof FinanceTransactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/programs/': {
       id: '/programs/'
       path: '/programs'
@@ -263,6 +283,7 @@ const rootRouteChildren: RootRouteChildren = {
   DashboardRoute: DashboardRoute,
   LoginRoute: LoginRoute,
   FinanceReviewsRoute: FinanceReviewsRoute,
+  FinanceTransactionsRoute: FinanceTransactionsRoute,
   ProgramsNewRoute: ProgramsNewRoute,
   ProgramsIndexRoute: ProgramsIndexRoute,
   ProgramsProgramIdEditRoute: ProgramsProgramIdEditRoute,

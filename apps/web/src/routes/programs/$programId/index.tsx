@@ -46,12 +46,14 @@ import {
   formatDateTimeID,
   formatRupiah,
 } from "../../../lib/utils";
+import { ProgramRealizationSection } from "../../../components/finance/ProgramRealizationSection";
 
 export const Route = createFileRoute("/programs/$programId/")({
   component: ProgramDetailPage,
 });
 
-type DetailTab = "overview" | "team" | "budget" | "revisions" | "reviews";
+type DetailTab =
+  "overview" | "team" | "budget" | "realizations" | "revisions" | "reviews";
 
 function ProgramDetailPage() {
   const { programId } = Route.useParams();
@@ -109,6 +111,12 @@ function ProgramDetailContent({
   const { data: revisionsRes, isLoading: loadingRevisions } = useQuery({
     queryKey: ["budget-revisions", "program", programId],
     queryFn: () => budgetRevisionsApi.listByProgram(programId),
+    enabled: Boolean(data?.data),
+  });
+
+  const { data: budgetSummaryRes } = useQuery({
+    queryKey: ["finance", "program-summary", programId],
+    queryFn: () => financeApi.getProgramSummary(programId),
     enabled: Boolean(data?.data),
   });
 
@@ -180,6 +188,7 @@ function ProgramDetailContent({
   const latestApproval = approvals[0] ?? null;
   const latestReview = reviews[0] ?? null;
   const pendingRevision = revisions.find((r) => r.status === "pending") ?? null;
+  const budgetSummary = budgetSummaryRes?.data ?? null;
 
   const canMutate =
     user.role.code === "admin" ||
@@ -508,6 +517,10 @@ function ProgramDetailContent({
             label: `Rincian Anggaran (${program.budgets.length})`,
           },
           {
+            key: "realizations",
+            label: `Realisasi (${budgetSummary?.transaction_count ?? 0})`,
+          },
+          {
             key: "revisions",
             label: `Revisi Anggaran (${revisions.length})`,
           },
@@ -682,6 +695,14 @@ function ProgramDetailContent({
             </table>
           </div>
         </div>
+      )}
+
+      {activeTab === "realizations" && (
+        <ProgramRealizationSection
+          user={user}
+          program={program}
+          onFeedback={setFeedback}
+        />
       )}
 
       {activeTab === "revisions" && (
