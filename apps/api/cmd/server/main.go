@@ -13,6 +13,7 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/admin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/approvals"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/auth"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/budgetrevisions"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/finance"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/programs"
 )
@@ -41,6 +42,7 @@ func main() {
 	programHandler := programs.NewHandler(db)
 	approvalHandler := approvals.NewHandler(db)
 	financeHandler := finance.NewHandler(db)
+	budgetRevisionHandler := budgetrevisions.NewHandler(db)
 
 	api := r.Group("/api/v1")
 	{
@@ -106,6 +108,9 @@ func main() {
 
 			programsGroup.GET("/:id/budget-reviews", financeHandler.ListProgramReviews)
 			programsGroup.POST("/:id/budget-reviews", middleware.RequireRoles("keuangan", "admin"), financeHandler.CreateBudgetReview)
+
+			programsGroup.GET("/:id/budget-revisions", budgetRevisionHandler.ListProgramRevisions)
+			programsGroup.POST("/:id/budget-revisions", middleware.RequireRoles("admin", "divisi"), budgetRevisionHandler.CreateRevision)
 		}
 
 		approvalsGroup := api.Group("/approvals")
@@ -120,6 +125,18 @@ func main() {
 		{
 			financeGroup.GET("/reviews/queue", financeHandler.ListReviewQueue)
 			financeGroup.GET("/reviews", financeHandler.ListAllReviews)
+		}
+
+		revisionsGroup := api.Group("/budget-revisions")
+		revisionsGroup.Use(middleware.RequireAuth(cfg.JWTSecret))
+		{
+			revisionsGroup.GET("", budgetRevisionHandler.ListRevisions)
+			revisionsGroup.GET("/pending", middleware.RequireRoles("keimaman", "keuangan", "admin"), budgetRevisionHandler.ListPendingRevisions)
+			revisionsGroup.GET("/:id", budgetRevisionHandler.GetRevision)
+			revisionsGroup.DELETE("/:id", middleware.RequireRoles("admin", "divisi"), budgetRevisionHandler.DeleteRevision)
+
+			revisionsGroup.POST("/:id/reviews", middleware.RequireRoles("keuangan", "admin"), financeHandler.CreateBudgetRevisionReview)
+			revisionsGroup.POST("/:id/approvals", middleware.RequireRoles("keimaman", "admin"), budgetRevisionHandler.DecideRevision)
 		}
 	}
 
