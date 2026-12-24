@@ -10,6 +10,7 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/config"
 	"github.com/muhamadnurfi/progshol-app/api/internal/database"
 	"github.com/muhamadnurfi/progshol-app/api/internal/middleware"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/admin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/auth"
 )
 
@@ -33,6 +34,7 @@ func main() {
 	}))
 
 	authHandler := auth.NewHandler(db, cfg)
+	adminHandler := admin.NewHandler(db)
 
 	api := r.Group("/api/v1")
 	{
@@ -58,6 +60,27 @@ func main() {
 			authGroup.POST("/login", authHandler.Login)
 			authGroup.POST("/logout", authHandler.Logout)
 			authGroup.GET("/me", middleware.RequireAuth(cfg.JWTSecret), authHandler.Me)
+		}
+
+		adminGroup := api.Group("admin")
+		adminGroup.Use(middleware.RequireAuth(cfg.JWTSecret), middleware.RequireRoles("admin"))
+		{
+			adminGroup.GET("/roles", adminHandler.ListRoles)
+
+			adminGroup.GET("/divisions", adminHandler.ListDivisions)
+			adminGroup.POST("/divisions", adminHandler.CreateDivision)
+			adminGroup.PUT("/divisions/:id", adminHandler.UpdateDivision)
+			adminGroup.PATCH("/divisions/:id/status", adminHandler.UpdateDivisionStatus)
+
+			adminGroup.GET("/work-years", adminHandler.ListWorkYears)
+			adminGroup.POST("/work-years", adminHandler.CreateWorkYear)
+			adminGroup.PATCH("/work-years/:id/activate", adminHandler.ActivateWorkYear)
+
+			adminGroup.GET("/users", adminHandler.ListUsers)
+			adminGroup.POST("/users", adminHandler.CreateUser)
+			adminGroup.PUT("/users/:id", adminHandler.UpdateUser)
+			adminGroup.PATCH("/users/:id/status", adminHandler.UpdateUserStatus)
+			adminGroup.PATCH("/users/:id/reset-password", adminHandler.ResetUserPassword)
 		}
 	}
 
