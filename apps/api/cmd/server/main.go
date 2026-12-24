@@ -15,6 +15,7 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/auth"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/budgetrevisions"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/finance"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/monitoring"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/programs"
 )
 
@@ -43,6 +44,7 @@ func main() {
 	approvalHandler := approvals.NewHandler(db)
 	financeHandler := finance.NewHandler(db)
 	budgetRevisionHandler := budgetrevisions.NewHandler(db)
+	monitoringHandler := monitoring.NewHandler(db)
 
 	api := r.Group("/api/v1")
 	{
@@ -115,6 +117,13 @@ func main() {
 			programsGroup.GET("/:id/budget-summary", financeHandler.GetProgramBudgetSummary)
 			programsGroup.GET("/:id/budget-transactions", financeHandler.ListProgramTransactions)
 			programsGroup.POST("/:id/budget-transactions", middleware.RequireRoles("keuangan", "admin"), financeHandler.CreateTransaction)
+
+			programsGroup.GET("/:id/progress", monitoringHandler.ListProgramProgress)
+			programsGroup.POST("/:id/progress", middleware.RequireRoles("admin", "divisi"), monitoringHandler.CreateProgress)
+
+			programsGroup.GET("/:id/evaluation", monitoringHandler.GetProgramEvaluation)
+			programsGroup.POST("/:id/evaluation", middleware.RequireRoles("keimaman", "admin"), monitoringHandler.CreateEvaluation)
+			programsGroup.PUT("/:id/evaluation", middleware.RequireRoles("keimaman", "admin"), monitoringHandler.UpdateEvaluation)
 		}
 
 		approvalsGroup := api.Group("/approvals")
@@ -146,6 +155,14 @@ func main() {
 
 			revisionsGroup.POST("/:id/reviews", middleware.RequireRoles("keuangan", "admin"), financeHandler.CreateBudgetRevisionReview)
 			revisionsGroup.POST("/:id/approvals", middleware.RequireRoles("keimaman", "admin"), budgetRevisionHandler.DecideRevision)
+		}
+
+		monitoringGroup := api.Group("/monitoring")
+		monitoringGroup.Use(middleware.RequireAuth(cfg.JWTSecret))
+		{
+			monitoringGroup.GET("/overview", monitoringHandler.ListMonitoringOverview)
+			monitoringGroup.GET("/evaluations", monitoringHandler.ListEvaluations)
+			monitoringGroup.DELETE("/progress/:progressId", middleware.RequireRoles("admin", "divisi"), monitoringHandler.DeleteProgress)
 		}
 	}
 
