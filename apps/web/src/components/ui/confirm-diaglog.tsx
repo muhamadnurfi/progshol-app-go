@@ -196,7 +196,7 @@ export function ConfirmDialog({
                         <dt className="shrink-0 text-slate-500">{row.label}</dt>
                         <dd
                           className={cn(
-                            "text-right break-words",
+                            "text-right wrap-break-word",
                             row.highlight
                               ? "text-sm font-bold text-slate-900 tabular-nums"
                               : "font-medium text-slate-800",
