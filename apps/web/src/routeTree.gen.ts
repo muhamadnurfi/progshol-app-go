@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as ApprovalsRouteImport } from './routes/approvals'
+import { Route as BudgetRevisionsRouteImport } from './routes/budget-revisions'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as FinanceReviewsRouteImport } from './routes/finance/reviews'
@@ -33,6 +34,11 @@ const AdminRoute = AdminRouteImport.update({
 const ApprovalsRoute = ApprovalsRouteImport.update({
   id: '/approvals',
   path: '/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BudgetRevisionsRoute = BudgetRevisionsRouteImport.update({
+  id: '/budget-revisions',
+  path: '/budget-revisions',
   getParentRoute: () => rootRouteImport,
 } as any)
 const DashboardRoute = DashboardRouteImport.update({
@@ -75,6 +81,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/approvals': typeof ApprovalsRoute
+  '/budget-revisions': typeof BudgetRevisionsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
   '/finance/reviews': typeof FinanceReviewsRoute
@@ -87,6 +94,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/approvals': typeof ApprovalsRoute
+  '/budget-revisions': typeof BudgetRevisionsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
   '/finance/reviews': typeof FinanceReviewsRoute
@@ -100,6 +108,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/approvals': typeof ApprovalsRoute
+  '/budget-revisions': typeof BudgetRevisionsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
   '/finance/reviews': typeof FinanceReviewsRoute
@@ -114,6 +123,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/approvals'
+    | '/budget-revisions'
     | '/dashboard'
     | '/login'
     | '/finance/reviews'
@@ -126,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/approvals'
+    | '/budget-revisions'
     | '/dashboard'
     | '/login'
     | '/finance/reviews'
@@ -138,6 +149,7 @@ export interface FileRouteTypes {
     | '/'
     | '/admin'
     | '/approvals'
+    | '/budget-revisions'
     | '/dashboard'
     | '/login'
     | '/finance/reviews'
@@ -151,6 +163,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
   ApprovalsRoute: typeof ApprovalsRoute
+  BudgetRevisionsRoute: typeof BudgetRevisionsRoute
   DashboardRoute: typeof DashboardRoute
   LoginRoute: typeof LoginRoute
   FinanceReviewsRoute: typeof FinanceReviewsRoute
@@ -181,6 +194,13 @@ declare module '@tanstack/react-router' {
       path: '/approvals'
       fullPath: '/approvals'
       preLoaderRoute: typeof ApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/budget-revisions': {
+      id: '/budget-revisions'
+      path: '/budget-revisions'
+      fullPath: '/budget-revisions'
+      preLoaderRoute: typeof BudgetRevisionsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/dashboard': {
@@ -239,6 +259,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
   ApprovalsRoute: ApprovalsRoute,
+  BudgetRevisionsRoute: BudgetRevisionsRoute,
   DashboardRoute: DashboardRoute,
   LoginRoute: LoginRoute,
   FinanceReviewsRoute: FinanceReviewsRoute,

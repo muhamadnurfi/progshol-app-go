@@ -1,5 +1,7 @@
 const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
 
+export type BudgetRevisionStatus = "pending" | "approved" | "rejected";
+export type BudgetRevisionDecision = "approved" | "rejected";
 export interface Role {
   id: string;
   code: "admin" | "keimaman" | "keuangan" | "divisi";
@@ -30,6 +32,195 @@ export interface AuthUser {
   division_id: string | null;
   division?: Division | null;
   is_active: boolean;
+}
+
+export type ProgramStatus =
+  | "draft"
+  | "submitted"
+  | "revision"
+  | "rejected"
+  | "approved"
+  | "in_progress"
+  | "completed";
+
+export interface RefUser {
+  id: string;
+  name: string;
+  email: string;
+  division_id: string | null;
+}
+
+export interface ProgramReferences {
+  work_years: WorkYear[];
+  divisions: Division[];
+  users: RefUser[];
+}
+
+export interface ProgramSupportingDivision {
+  id: string;
+  program_id: string;
+  division_id: string;
+  division: Division;
+}
+
+export interface ProgramMember {
+  id: string;
+  program_id: string;
+  user_id: string | null;
+  user?: RefUser | null;
+  member_name: string;
+  role_in_program: string;
+}
+
+export interface ProgramBudget {
+  id: string;
+  program_id: string;
+  item_name: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  total_amount: number;
+}
+
+export interface Program {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  objective: string;
+  work_year_id: string;
+  work_year: WorkYear;
+  division_id: string;
+  division: Division;
+  pic_user_id: string;
+  pic: AuthUser;
+  start_date: string;
+  end_date: string;
+  target_audience: string;
+  expected_output: string;
+  status: ProgramStatus;
+  progress_percent: number;
+  is_archived: boolean;
+  created_by: string;
+  creator?: AuthUser;
+  submitted_at: string | null;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+  supporting_divisions: ProgramSupportingDivision[];
+  members: ProgramMember[];
+  budgets: ProgramBudget[];
+  total_budget: number;
+}
+
+export interface ProgramUpsertPayload {
+  name: string;
+  description: string;
+  objective: string;
+  work_year_id: string;
+  division_id: string;
+  pic_user_id: string;
+  start_date: string;
+  end_date: string;
+  target_audience: string;
+  expected_output: string;
+  supporting_division_ids: string[];
+  members: {
+    user_id: string | null;
+    member_name: string;
+    role_in_program: string;
+  }[];
+  budgets: {
+    item_name: string;
+    description: string;
+    quantity: number;
+    unit: string;
+    unit_price: number;
+  }[];
+}
+
+export interface ProgramFilterParams {
+  work_year_id?: string;
+  division_id?: string;
+  status?: string;
+  search?: string;
+}
+
+export interface BudgetItemSnapshot {
+  id?: string | null;
+  item_name: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  total_amount: number;
+}
+
+export interface BudgetRevisionApproval {
+  id: string;
+  budget_revision_id: string;
+  approver_id: string;
+  approver: AuthUser;
+  decision: BudgetRevisionDecision;
+  notes: string | null;
+  decided_at: string;
+  created_at: string;
+}
+
+export interface BudgetRevision {
+  id: string;
+  program_id: string;
+  program?: Program;
+  revision_number: number;
+  reason: string;
+  previous_total: number;
+  proposed_total: number;
+  previous_items: BudgetItemSnapshot[];
+  proposed_items: BudgetItemSnapshot[];
+  status: BudgetRevisionStatus;
+  requested_by: string;
+  requester: AuthUser;
+  requested_at: string;
+  created_at: string;
+  updated_at: string;
+  approvals?: BudgetRevisionApproval[];
+  reviews?: BudgetReview[];
+  delta: number;
+}
+
+export interface PendingRevisionItem extends BudgetRevision {
+  review_count: number;
+  latest_review: BudgetReview | null;
+}
+
+export interface BudgetRevisionFilters {
+  status?: string;
+  work_year_id?: string;
+  division_id?: string;
+  program_id?: string;
+  search?: string;
+}
+
+export interface PendingRevisionFilters {
+  work_year_id?: string;
+  division_id?: string;
+  search?: string;
+  reviewed?: "true" | "false" | "";
+}
+
+export interface ProposedBudgetItemPayload {
+  id?: string | null;
+  item_name: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+}
+
+export interface CreateBudgetRevisionPayload {
+  reason: string;
+  proposed_items: ProposedBudgetItemPayload[];
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -154,119 +345,6 @@ export const adminApi = {
       body: JSON.stringify({ new_password }),
     }),
 };
-
-export type ProgramStatus =
-  | "draft"
-  | "submitted"
-  | "revision"
-  | "rejected"
-  | "approved"
-  | "in_progress"
-  | "completed";
-
-export interface RefUser {
-  id: string;
-  name: string;
-  email: string;
-  division_id: string | null;
-}
-
-export interface ProgramReferences {
-  work_years: WorkYear[];
-  divisions: Division[];
-  users: RefUser[];
-}
-
-export interface ProgramSupportingDivision {
-  id: string;
-  program_id: string;
-  division_id: string;
-  division: Division;
-}
-
-export interface ProgramMember {
-  id: string;
-  program_id: string;
-  user_id: string | null;
-  user?: RefUser | null;
-  member_name: string;
-  role_in_program: string;
-}
-
-export interface ProgramBudget {
-  id: string;
-  program_id: string;
-  item_name: string;
-  description: string;
-  quantity: number;
-  unit: string;
-  unit_price: number;
-  total_amount: number;
-}
-
-export interface Program {
-  id: string;
-  code: string;
-  name: string;
-  description: string;
-  objective: string;
-  work_year_id: string;
-  work_year: WorkYear;
-  division_id: string;
-  division: Division;
-  pic_user_id: string;
-  pic: AuthUser;
-  start_date: string;
-  end_date: string;
-  target_audience: string;
-  expected_output: string;
-  status: ProgramStatus;
-  progress_percent: number;
-  is_archived: boolean;
-  created_by: string;
-  creator?: AuthUser;
-  submitted_at: string | null;
-  approved_at: string | null;
-  created_at: string;
-  updated_at: string;
-  supporting_divisions: ProgramSupportingDivision[];
-  members: ProgramMember[];
-  budgets: ProgramBudget[];
-  total_budget: number;
-}
-
-export interface ProgramUpsertPayload {
-  name: string;
-  description: string;
-  objective: string;
-  work_year_id: string;
-  division_id: string;
-  pic_user_id: string;
-  start_date: string;
-  end_date: string;
-  target_audience: string;
-  expected_output: string;
-  supporting_division_ids: string[];
-  members: {
-    user_id: string | null;
-    member_name: string;
-    role_in_program: string;
-  }[];
-  budgets: {
-    item_name: string;
-    description: string;
-    quantity: number;
-    unit: string;
-    unit_price: number;
-  }[];
-}
-
-export interface ProgramFilterParams {
-  work_year_id?: string;
-  division_id?: string;
-  status?: string;
-  search?: string;
-}
 
 export const programsApi = {
   getReferences: () =>
@@ -462,4 +540,86 @@ export const financeApi = {
         body: JSON.stringify(payload),
       },
     ),
+};
+
+export const budgetRevisionsApi = {
+  list: (filters: BudgetRevisionFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.status) params.set("status", filters.status);
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.program_id) params.set("program_id", filters.program_id);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{ data: BudgetRevision[] }>(
+      `/budget-revisions${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  listPending: (filters: PendingRevisionFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    if (filters.reviewed) params.set("reviewed", filters.reviewed);
+    const qs = params.toString();
+    return request<{ data: PendingRevisionItem[] }>(
+      `/budget-revisions/pending${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  listByProgram: (programId: string) =>
+    request<{ data: BudgetRevision[] }>(
+      `/programs/${programId}/budget-revisions`,
+    ),
+
+  getById: (revisionId: string) =>
+    request<{ data: BudgetRevision }>(`/budget-revisions/${revisionId}`),
+
+  create: (programId: string, payload: CreateBudgetRevisionPayload) =>
+    request<{ message: string; data: BudgetRevision }>(
+      `/programs/${programId}/budget-revisions`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  remove: (revisionId: string) =>
+    request<{ message: string }>(`/budget-revisions/${revisionId}`, {
+      method: "DELETE",
+    }),
+
+  createReview: (
+    revisionId: string,
+    payload: {
+      status: BudgetReviewStatus;
+      notes: string;
+      recommendations?: string;
+    },
+  ) =>
+    request<{ message: string; data: BudgetReview }>(
+      `/budget-revisions/${revisionId}/reviews`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  decide: (
+    revisionId: string,
+    payload: { decision: BudgetRevisionDecision; notes: string },
+  ) =>
+    request<{
+      message: string;
+      data: {
+        revision: BudgetRevision;
+        approval: BudgetRevisionApproval;
+        program_budgets: ProgramBudget[];
+        total_budget: number;
+      };
+    }>(`/budget-revisions/${revisionId}/approvals`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 };

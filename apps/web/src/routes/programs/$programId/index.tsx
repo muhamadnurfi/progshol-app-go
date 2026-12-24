@@ -6,6 +6,7 @@ import {
   Building2,
   Calendar,
   ClipboardCheck,
+  FileDiff,
   Gavel,
   Pencil,
   Send,
@@ -18,6 +19,15 @@ import { useState } from "react";
 import { AppShell } from "../../../components/AppShell";
 import { ApprovalDecisionModal } from "../../../components/approvals/ApprovalDecisionModal";
 import { DecisionBadge } from "../../../components/approvals/DecisionBadge";
+import { BudgetDiffView } from "../../../components/budget-revisions/BudgetDiffView";
+import { BudgetRevisionDecisionModal } from "../../../components/budget-revisions/BudgetRevisionDecisionModal";
+import { BudgetRevisionFormModal } from "../../../components/budget-revisions/BudgetRevisionFormModal";
+import { BudgetRevisionReviewModal } from "../../../components/budget-revisions/BudgetRevisionReviewModal";
+import {
+  deltaColorClass,
+  formatDeltaRupiah,
+  RevisionStatusBadge,
+} from "../../../components/budget-revisions/RevisionStatusBadge";
 import { BudgetReviewModal } from "../../../components/finance/BudgetReviewModal";
 import { ReviewStatusBadge } from "../../../components/finance/ReviewStatusBadge";
 import { ProgramStatusBadge } from "../../../components/programs/ProgramStatusBadge";
@@ -25,10 +35,13 @@ import { AnimatedTabs } from "../../../components/ui/animated-tabs";
 import {
   approvalsApi,
   type AuthUser,
+  type BudgetRevision,
+  budgetRevisionsApi,
   financeApi,
   programsApi,
 } from "../../../lib/api";
 import {
+  cn,
   formatDateID,
   formatDateTimeID,
   formatRupiah,
@@ -38,7 +51,7 @@ export const Route = createFileRoute("/programs/$programId/")({
   component: ProgramDetailPage,
 });
 
-type DetailTab = "overview" | "team" | "budget" | "reviews";
+type DetailTab = "overview" | "team" | "budget" | "revisions" | "reviews";
 
 function ProgramDetailPage() {
   const { programId } = Route.useParams();
@@ -46,7 +59,7 @@ function ProgramDetailPage() {
   return (
     <AppShell
       title="Detail Program Amal Solih"
-      subtitle="Tinjau informasi program, struktur pelaksana, rincian anggaran, serta riwayat keputusan dan review"
+      subtitle="Tinjau informasi program, struktur pelaksana, rincian anggaran, revisi, serta riwayat keputusan dan review"
     >
       {(user) => <ProgramDetailContent user={user} programId={programId} />}
     </AppShell>
@@ -66,6 +79,11 @@ function ProgramDetailContent({
   const [showSubmitModal, setShowSubmitModal] = useState(false);
   const [showDecisionModal, setShowDecisionModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showRevisionFormModal, setShowRevisionFormModal] = useState(false);
+  const [revisionReviewTarget, setRevisionReviewTarget] =
+    useState<BudgetRevision | null>(null);
+  const [revisionDecisionTarget, setRevisionDecisionTarget] =
+    useState<BudgetRevision | null>(null);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -85,6 +103,12 @@ function ProgramDetailContent({
   const { data: reviewsRes, isLoading: loadingReviews } = useQuery({
     queryKey: ["finance", "reviews", "program", programId],
     queryFn: () => financeApi.listByProgram(programId),
+    enabled: Boolean(data?.data),
+  });
+
+  const { data: revisionsRes, isLoading: loadingRevisions } = useQuery({
+    queryKey: ["budget-revisions", "program", programId],
+    queryFn: () => budgetRevisionsApi.listByProgram(programId),
     enabled: Boolean(data?.data),
   });
 
@@ -108,6 +132,16 @@ function ProgramDetailContent({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
       navigate({ to: "/programs" });
+    },
+    onError: (err: Error) => setFeedback({ type: "error", text: err.message }),
+  });
+
+  const deleteRevisionMutation = useMutation({
+    mutationFn: (revisionId: string) => budgetRevisionsApi.remove(revisionId),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["budget-revisions"] });
+      queryClient.invalidateQueries({ queryKey: ["programs"] });
+      setFeedback({ type: "success", text: res.message });
     },
     onError: (err: Error) => setFeedback({ type: "error", text: err.message }),
   });
@@ -142,8 +176,10 @@ function ProgramDetailContent({
   const program = data.data;
   const approvals = approvalsRes?.data ?? [];
   const reviews = reviewsRes?.data ?? [];
+  const revisions = revisionsRes?.data ?? [];
   const latestApproval = approvals[0] ?? null;
   const latestReview = reviews[0] ?? null;
+  const pendingRevision = revisions.find((r) => r.status === "pending") ?? null;
 
   const canMutate =
     user.role.code === "admin" ||
@@ -151,6 +187,12 @@ function ProgramDetailContent({
   const canEditOrSubmit =
     canMutate && (program.status === "draft" || program.status === "revision");
   const canDelete = canMutate && program.status === "draft";
+
+  const canProposeRevision =
+    canMutate &&
+    !program.is_archived &&
+    (program.status === "approved" || program.status === "in_progress") &&
+    !pendingRevision;
 
   const canDecide =
     (user.role.code === "keimaman" || user.role.code === "admin") &&
@@ -164,6 +206,26 @@ function ProgramDetailContent({
       program.status === "revision" ||
       program.status === "approved" ||
       program.status === "in_progress");
+
+  const canReviewRevision =
+    user.role.code === "keuangan" || user.role.code === "admin";
+  const canDecideRevision =
+    user.role.code === "keimaman" || user.role.code === "admin";
+
+  const attachProgramRef = (rev: BudgetRevision): BudgetRevision => ({
+    ...rev,
+    program: rev.program ?? program,
+  });
+
+  const confirmDeleteRevision = (rev: BudgetRevision) => {
+    if (
+      window.confirm(
+        `Hapus pengajuan Revisi #${rev.revision_number} yang masih menunggu keputusan?`,
+      )
+    ) {
+      deleteRevisionMutation.mutate(rev.id);
+    }
+  };
 
   return (
     <div className="space-y-6">
@@ -216,6 +278,21 @@ function ProgramDetailContent({
             >
               <Send className="h-4 w-4" />
               Ajukan ke Keimaman
+              <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
+            </button>
+          )}
+
+          {canProposeRevision && (
+            <button
+              type="button"
+              onClick={() => {
+                setFeedback(null);
+                setShowRevisionFormModal(true);
+              }}
+              className="group/btn relative inline-flex items-center gap-1.5 rounded-lg bg-linear-to-br from-slate-900 to-slate-800 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:from-slate-800 hover:to-slate-700"
+            >
+              <FileDiff className="h-4 w-4" />
+              Ajukan Revisi Anggaran
               <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
             </button>
           )}
@@ -283,7 +360,7 @@ function ProgramDetailContent({
 
           <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-right">
             <p className="text-xs font-medium text-slate-500">Total Anggaran</p>
-            <p className="mt-0.5 text-lg font-bold text-slate-900">
+            <p className="mt-0.5 text-lg font-bold text-slate-900 tabular-nums">
               {formatRupiah(program.total_budget)}
             </p>
           </div>
@@ -331,6 +408,62 @@ function ProgramDetailContent({
         </div>
       </div>
 
+      {/* Banner Revisi Anggaran Pending */}
+      {pendingRevision && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <div className="flex items-start gap-3">
+            <FileDiff className="mt-0.5 h-5 w-5 shrink-0" />
+            <div>
+              <p className="font-semibold">
+                Revisi Anggaran #{pendingRevision.revision_number} sedang
+                menunggu keputusan Keimaman
+              </p>
+              <p className="mt-0.5 text-xs opacity-90">
+                Usulan: {formatRupiah(pendingRevision.proposed_total)} (
+                <span className="font-semibold">
+                  {formatDeltaRupiah(pendingRevision.delta)}
+                </span>
+                ) • Diajukan {pendingRevision.requester.name}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab("revisions")}
+              className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100/70"
+            >
+              Lihat Diff
+            </button>
+
+            {canReviewRevision && (
+              <button
+                type="button"
+                onClick={() =>
+                  setRevisionReviewTarget(attachProgramRef(pendingRevision))
+                }
+                className="rounded-lg border border-amber-300 bg-white px-3 py-1.5 text-xs font-medium text-amber-900 hover:bg-amber-100/70"
+              >
+                Review Keuangan
+              </button>
+            )}
+
+            {canDecideRevision && (
+              <button
+                type="button"
+                onClick={() =>
+                  setRevisionDecisionTarget(attachProgramRef(pendingRevision))
+                }
+                className="rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800"
+              >
+                Putuskan Revisi
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Sorotan Catatan Revisi / Penolakan dari Keimaman */}
       {(program.status === "revision" || program.status === "rejected") &&
         latestApproval && (
@@ -373,6 +506,10 @@ function ProgramDetailContent({
           {
             key: "budget",
             label: `Rincian Anggaran (${program.budgets.length})`,
+          },
+          {
+            key: "revisions",
+            label: `Revisi Anggaran (${revisions.length})`,
           },
           {
             key: "reviews",
@@ -516,13 +653,13 @@ function ProgramDetailContent({
                           </p>
                         )}
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap text-slate-700">
+                      <td className="px-4 py-3 text-right whitespace-nowrap text-slate-700 tabular-nums">
                         {b.quantity} {b.unit}
                       </td>
-                      <td className="px-4 py-3 text-right whitespace-nowrap text-slate-700">
+                      <td className="px-4 py-3 text-right whitespace-nowrap text-slate-700 tabular-nums">
                         {formatRupiah(b.unit_price)}
                       </td>
-                      <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-slate-900">
+                      <td className="px-4 py-3 text-right font-semibold whitespace-nowrap text-slate-900 tabular-nums">
                         {formatRupiah(b.total_amount)}
                       </td>
                     </tr>
@@ -537,7 +674,7 @@ function ProgramDetailContent({
                   >
                     Total Anggaran Program
                   </td>
-                  <td className="px-4 py-3.5 text-right text-base font-bold text-slate-900">
+                  <td className="px-4 py-3.5 text-right text-base font-bold text-slate-900 tabular-nums">
                     {formatRupiah(program.total_budget)}
                   </td>
                 </tr>
@@ -547,9 +684,216 @@ function ProgramDetailContent({
         </div>
       )}
 
+      {activeTab === "revisions" && (
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">
+                Riwayat Revisi Anggaran Program Amal Solih
+              </h3>
+              <p className="text-xs text-slate-500">
+                Perubahan anggaran hanya dapat diajukan saat status Disetujui
+                atau Berjalan dan satu revisi aktif pada satu waktu.
+              </p>
+            </div>
+            {canProposeRevision && (
+              <button
+                type="button"
+                onClick={() => {
+                  setFeedback(null);
+                  setShowRevisionFormModal(true);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-3.5 py-2 text-xs font-medium text-white hover:bg-slate-800"
+              >
+                <FileDiff className="h-3.5 w-3.5" />
+                Ajukan Revisi Baru
+              </button>
+            )}
+          </div>
+
+          {loadingRevisions ? (
+            <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+              Memuat riwayat revisi anggaran...
+            </div>
+          ) : revisions.length === 0 ? (
+            <div className="rounded-2xl border border-dashed border-slate-300 bg-white p-8 text-center text-sm text-slate-500">
+              Belum ada pengajuan revisi anggaran untuk Program Amal Solih ini.
+            </div>
+          ) : (
+            <div className="space-y-4">
+              {revisions.map((rev) => {
+                const revReviews = rev.reviews ?? [];
+                const revApprovals = rev.approvals ?? [];
+                const isPending = rev.status === "pending";
+
+                return (
+                  <article
+                    key={rev.id}
+                    className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+                  >
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
+                            Revisi #{rev.revision_number}
+                          </span>
+                          <RevisionStatusBadge status={rev.status} />
+                          <span
+                            className={cn(
+                              "text-xs font-semibold tabular-nums",
+                              deltaColorClass(rev.delta),
+                            )}
+                          >
+                            {formatDeltaRupiah(rev.delta)}
+                          </span>
+                        </div>
+                        <p className="text-xs text-slate-500">
+                          Diajukan oleh{" "}
+                          <span className="font-medium text-slate-700">
+                            {rev.requester.name}
+                          </span>{" "}
+                          • {formatDateTimeID(rev.requested_at)}
+                        </p>
+                      </div>
+
+                      {isPending && (
+                        <div className="flex flex-wrap items-center gap-2">
+                          {canMutate && (
+                            <button
+                              type="button"
+                              disabled={deleteRevisionMutation.isPending}
+                              onClick={() => confirmDeleteRevision(rev)}
+                              className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                              Hapus
+                            </button>
+                          )}
+                          {canReviewRevision && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRevisionReviewTarget(attachProgramRef(rev))
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100"
+                            >
+                              <ClipboardCheck className="h-3.5 w-3.5" />
+                              Review Keuangan
+                            </button>
+                          )}
+                          {canDecideRevision && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setRevisionDecisionTarget(attachProgramRef(rev))
+                              }
+                              className="inline-flex items-center gap-1 rounded-lg bg-linear-to-br from-emerald-700 to-emerald-800 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:from-emerald-600 hover:to-emerald-700"
+                            >
+                              <Gavel className="h-3.5 w-3.5" />
+                              Putuskan Revisi
+                            </button>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-700">
+                      <span className="font-semibold text-slate-900">
+                        Alasan Revisi:
+                      </span>{" "}
+                      {rev.reason}
+                    </div>
+
+                    <BudgetDiffView
+                      previousItems={rev.previous_items}
+                      proposedItems={rev.proposed_items}
+                      previousTotal={rev.previous_total}
+                      proposedTotal={rev.proposed_total}
+                    />
+
+                    {(revApprovals.length > 0 || revReviews.length > 0) && (
+                      <div className="grid grid-cols-1 gap-3 border-t border-slate-200 pt-4 md:grid-cols-2">
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                            Keputusan Keimaman ({revApprovals.length})
+                          </p>
+                          {revApprovals.length === 0 ? (
+                            <p className="text-xs text-slate-400">
+                              Belum ada keputusan.
+                            </p>
+                          ) : (
+                            revApprovals.map((a) => (
+                              <div
+                                key={a.id}
+                                className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <DecisionBadge decision={a.decision} />
+                                  <span className="text-[11px] text-slate-400">
+                                    {formatDateTimeID(a.decided_at)}
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 text-slate-700">
+                                  {a.notes || "Tanpa catatan tambahan."}
+                                </p>
+                                <p className="mt-1 text-[11px] text-slate-400">
+                                  Oleh {a.approver.name}
+                                </p>
+                              </div>
+                            ))
+                          )}
+                        </div>
+
+                        <div className="space-y-2">
+                          <p className="text-[11px] font-semibold text-slate-500 uppercase">
+                            Review Keuangan Opsional ({revReviews.length})
+                          </p>
+                          {revReviews.length === 0 ? (
+                            <p className="text-xs text-slate-400">
+                              Belum ada review Keuangan.
+                            </p>
+                          ) : (
+                            revReviews.map((r) => (
+                              <div
+                                key={r.id}
+                                className="rounded-lg border border-slate-200 bg-slate-50/70 p-3 text-xs"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <ReviewStatusBadge status={r.status} />
+                                  <span className="text-[11px] text-slate-400">
+                                    {formatDateTimeID(r.reviewed_at)}
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 text-slate-700">
+                                  {r.notes}
+                                </p>
+                                {r.recommendations && (
+                                  <p className="mt-1 text-slate-500">
+                                    <span className="font-medium text-slate-700">
+                                      Rekomendasi:
+                                    </span>{" "}
+                                    {r.recommendations}
+                                  </p>
+                                )}
+                                <p className="mt-1 text-[11px] text-slate-400">
+                                  Oleh {r.reviewer.name}
+                                </p>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </article>
+                );
+              })}
+            </div>
+          )}
+        </div>
+      )}
+
       {activeTab === "reviews" && (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {/* Panel Riwayat Keputusan Keimaman */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -598,7 +942,6 @@ function ProgramDetailContent({
             )}
           </section>
 
-          {/* Panel Riwayat Pemeriksaan Keuangan */}
           <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
             <div className="mb-4 flex items-center justify-between">
               <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
@@ -657,7 +1000,7 @@ function ProgramDetailContent({
         </div>
       )}
 
-      {/* Modal Konfirmasi Submit */}
+      {/* Modal Konfirmasi Submit Program */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
@@ -719,6 +1062,49 @@ function ProgramDetailContent({
           onSuccess={(message) => {
             setShowReviewModal(false);
             setActiveTab("reviews");
+            setFeedback({ type: "success", text: message });
+          }}
+        />
+      )}
+
+      {/* Modal Form Pengajuan Revisi Anggaran */}
+      {showRevisionFormModal && (
+        <BudgetRevisionFormModal
+          key={program.id}
+          program={program}
+          onClose={() => setShowRevisionFormModal(false)}
+          onSuccess={(message) => {
+            setShowRevisionFormModal(false);
+            setActiveTab("revisions");
+            setFeedback({ type: "success", text: message });
+          }}
+        />
+      )}
+
+      {/* Modal Review Keuangan Opsional untuk Revisi */}
+      {revisionReviewTarget && (
+        <BudgetRevisionReviewModal
+          key={revisionReviewTarget.id}
+          revision={revisionReviewTarget}
+          onClose={() => setRevisionReviewTarget(null)}
+          onSuccess={(message) => {
+            setRevisionReviewTarget(null);
+            setActiveTab("revisions");
+            setFeedback({ type: "success", text: message });
+          }}
+        />
+      )}
+
+      {/* Modal Keputusan Keimaman untuk Revisi */}
+      {revisionDecisionTarget && (
+        <BudgetRevisionDecisionModal
+          key={revisionDecisionTarget.id}
+          revision={revisionDecisionTarget}
+          latestReview={revisionDecisionTarget.reviews?.[0] ?? null}
+          onClose={() => setRevisionDecisionTarget(null)}
+          onSuccess={(message) => {
+            setRevisionDecisionTarget(null);
+            setActiveTab("revisions");
             setFeedback({ type: "success", text: message });
           }}
         />

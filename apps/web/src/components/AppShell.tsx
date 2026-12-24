@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import {
   CheckCircle2,
   ClipboardList,
+  FileDiff,
   FileSearch,
   LayoutDashboard,
   LogOut,
@@ -79,6 +80,11 @@ export function AppShell({
       label: "Program Amal Solih",
       to: "/programs",
       icon: <ClipboardList className="h-5 w-5" />,
+    },
+    {
+      label: "Revisi Anggaran",
+      to: "/budget-revisions",
+      icon: <FileDiff className="h-5 w-5" />,
     },
     ...(user.role.code === "keimaman" || user.role.code === "admin"
       ? [
