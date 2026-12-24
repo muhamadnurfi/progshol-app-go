@@ -13,6 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as ProgramsIndexRouteImport } from './routes/programs/index'
+import { Route as ProgramsNewRouteImport } from './routes/programs/new'
+import { Route as ProgramsProgramIdIndexRouteImport } from './routes/programs/$programId/index'
+import { Route as ProgramsProgramIdEditRouteImport } from './routes/programs/$programId/edit'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +38,46 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ProgramsIndexRoute = ProgramsIndexRouteImport.update({
+  id: '/programs/',
+  path: '/programs/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgramsNewRoute = ProgramsNewRouteImport.update({
+  id: '/programs/new',
+  path: '/programs/new',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgramsProgramIdIndexRoute = ProgramsProgramIdIndexRouteImport.update({
+  id: '/programs/$programId/',
+  path: '/programs/$programId/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProgramsProgramIdEditRoute = ProgramsProgramIdEditRouteImport.update({
+  id: '/programs/$programId/edit',
+  path: '/programs/$programId/edit',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/programs/new': typeof ProgramsNewRoute
+  '/programs/': typeof ProgramsIndexRoute
+  '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
+  '/programs/$programId/': typeof ProgramsProgramIdIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/programs/new': typeof ProgramsNewRoute
+  '/programs': typeof ProgramsIndexRoute
+  '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
+  '/programs/$programId': typeof ProgramsProgramIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +85,42 @@ export interface FileRoutesById {
   '/admin': typeof AdminRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/programs/new': typeof ProgramsNewRoute
+  '/programs/': typeof ProgramsIndexRoute
+  '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
+  '/programs/$programId/': typeof ProgramsProgramIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/admin' | '/dashboard' | '/login'
+  fullPaths:
+    | '/'
+    | '/admin'
+    | '/dashboard'
+    | '/login'
+    | '/programs/new'
+    | '/programs/'
+    | '/programs/$programId/edit'
+    | '/programs/$programId/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/admin' | '/dashboard' | '/login'
-  id: '__root__' | '/' | '/admin' | '/dashboard' | '/login'
+  to:
+    | '/'
+    | '/admin'
+    | '/dashboard'
+    | '/login'
+    | '/programs/new'
+    | '/programs'
+    | '/programs/$programId/edit'
+    | '/programs/$programId'
+  id:
+    | '__root__'
+    | '/'
+    | '/admin'
+    | '/dashboard'
+    | '/login'
+    | '/programs/new'
+    | '/programs/'
+    | '/programs/$programId/edit'
+    | '/programs/$programId/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +128,10 @@ export interface RootRouteChildren {
   AdminRoute: typeof AdminRoute
   DashboardRoute: typeof DashboardRoute
   LoginRoute: typeof LoginRoute
+  ProgramsNewRoute: typeof ProgramsNewRoute
+  ProgramsIndexRoute: typeof ProgramsIndexRoute
+  ProgramsProgramIdEditRoute: typeof ProgramsProgramIdEditRoute
+  ProgramsProgramIdIndexRoute: typeof ProgramsProgramIdIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +164,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/programs/': {
+      id: '/programs/'
+      path: '/programs'
+      fullPath: '/programs/'
+      preLoaderRoute: typeof ProgramsIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/programs/new': {
+      id: '/programs/new'
+      path: '/programs/new'
+      fullPath: '/programs/new'
+      preLoaderRoute: typeof ProgramsNewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/programs/$programId/': {
+      id: '/programs/$programId/'
+      path: '/programs/$programId'
+      fullPath: '/programs/$programId/'
+      preLoaderRoute: typeof ProgramsProgramIdIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/programs/$programId/edit': {
+      id: '/programs/$programId/edit'
+      path: '/programs/$programId/edit'
+      fullPath: '/programs/$programId/edit'
+      preLoaderRoute: typeof ProgramsProgramIdEditRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +200,10 @@ const rootRouteChildren: RootRouteChildren = {
   AdminRoute: AdminRoute,
   DashboardRoute: DashboardRoute,
   LoginRoute: LoginRoute,
+  ProgramsNewRoute: ProgramsNewRoute,
+  ProgramsIndexRoute: ProgramsIndexRoute,
+  ProgramsProgramIdEditRoute: ProgramsProgramIdEditRoute,
+  ProgramsProgramIdIndexRoute: ProgramsProgramIdIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

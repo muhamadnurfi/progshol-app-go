@@ -12,6 +12,7 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/middleware"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/admin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/auth"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/programs"
 )
 
 func main() {
@@ -35,6 +36,7 @@ func main() {
 
 	authHandler := auth.NewHandler(db, cfg)
 	adminHandler := admin.NewHandler(db)
+	programHandler := programs.NewHandler(db)
 
 	api := r.Group("/api/v1")
 	{
@@ -81,6 +83,19 @@ func main() {
 			adminGroup.PUT("/users/:id", adminHandler.UpdateUser)
 			adminGroup.PATCH("/users/:id/status", adminHandler.UpdateUserStatus)
 			adminGroup.PATCH("/users/:id/reset-password", adminHandler.ResetUserPassword)
+		}
+
+		programsGroup := api.Group("/programs")
+		programsGroup.Use(middleware.RequireAuth(cfg.JWTSecret))
+		{
+			programsGroup.GET("/references", programHandler.GetReferences)
+			programsGroup.GET("", programHandler.ListPrograms)
+			programsGroup.GET("/:id", programHandler.GetProgram)
+
+			programsGroup.POST("", middleware.RequireRoles("admin", "divisi"), programHandler.CreateProgram)
+			programsGroup.PUT("/:id", middleware.RequireRoles("admin", "divisi"), programHandler.UpdateProgram)
+			programsGroup.DELETE("/:id", middleware.RequireRoles("admin", "divisi"), programHandler.DeleteProgram)
+			programsGroup.PATCH("/:id/submit", middleware.RequireRoles("admin", "divisi"), programHandler.SubmitProgram)
 		}
 	}
 

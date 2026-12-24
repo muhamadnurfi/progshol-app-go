@@ -154,3 +154,155 @@ export const adminApi = {
       body: JSON.stringify({ new_password }),
     }),
 };
+
+export type ProgramStatus =
+  | "draft"
+  | "submitted"
+  | "revision"
+  | "rejected"
+  | "approved"
+  | "in_progress"
+  | "completed";
+
+export interface RefUser {
+  id: string;
+  name: string;
+  email: string;
+  division_id: string | null;
+}
+
+export interface ProgramReferences {
+  work_years: WorkYear[];
+  divisions: Division[];
+  users: RefUser[];
+}
+
+export interface ProgramSupportingDivision {
+  id: string;
+  program_id: string;
+  division_id: string;
+  division: Division;
+}
+
+export interface ProgramMember {
+  id: string;
+  program_id: string;
+  user_id: string | null;
+  user?: RefUser | null;
+  member_name: string;
+  role_in_program: string;
+}
+
+export interface ProgramBudget {
+  id: string;
+  program_id: string;
+  item_name: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  total_amount: number;
+}
+
+export interface Program {
+  id: string;
+  code: string;
+  name: string;
+  description: string;
+  objective: string;
+  work_year_id: string;
+  work_year: WorkYear;
+  division_id: string;
+  division: Division;
+  pic_user_id: string;
+  pic: AuthUser;
+  start_date: string;
+  end_date: string;
+  target_audience: string;
+  expected_output: string;
+  status: ProgramStatus;
+  progress_percent: number;
+  is_archived: boolean;
+  created_by: string;
+  creator?: AuthUser;
+  submitted_at: string | null;
+  approved_at: string | null;
+  created_at: string;
+  updated_at: string;
+  supporting_divisions: ProgramSupportingDivision[];
+  members: ProgramMember[];
+  budgets: ProgramBudget[];
+  total_budget: number;
+}
+
+export interface ProgramUpsertPayload {
+  name: string;
+  description: string;
+  objective: string;
+  work_year_id: string;
+  division_id: string;
+  pic_user_id: string;
+  start_date: string;
+  end_date: string;
+  target_audience: string;
+  expected_output: string;
+  supporting_division_ids: string[];
+  members: {
+    user_id: string | null;
+    member_name: string;
+    role_in_program: string;
+  }[];
+  budgets: {
+    item_name: string;
+    description: string;
+    quantity: number;
+    unit: string;
+    unit_price: number;
+  }[];
+}
+
+export interface ProgramFilterParams {
+  work_year_id?: string;
+  division_id?: string;
+  status?: string;
+  search?: string;
+}
+
+export const programsApi = {
+  getReferences: () =>
+    request<{ data: ProgramReferences }>("/programs/references"),
+
+  list: (filters: ProgramFilterParams = {}) => {
+    const params = new URLSearchParams();
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.status) params.set("status", filters.status);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{ data: Program[] }>(`/programs${qs ? `?${qs}` : ""}`);
+  },
+
+  getById: (id: string) => request<{ data: Program }>(`/programs/${id}`),
+
+  create: (payload: ProgramUpsertPayload) =>
+    request<{ message: string; data: Program }>("/programs", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  update: (id: string, payload: ProgramUpsertPayload) =>
+    request<{ message: string; data: Program }>(`/programs/${id}`, {
+      method: "PUT",
+      body: JSON.stringify(payload),
+    }),
+
+  remove: (id: string) =>
+    request<{ message: string }>(`/programs/${id}`, {
+      method: "DELETE",
+    }),
+
+  submit: (id: string) =>
+    request<{ message: string; data: Program }>(`/programs/${id}/submit`, {
+      method: "PATCH",
+    }),
+};

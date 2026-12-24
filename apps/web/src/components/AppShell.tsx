@@ -1,6 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
-import { LayoutDashboard, LogOut, ShieldCheck, Sparkles } from "lucide-react";
+import {
+  ClipboardList,
+  LayoutDashboard,
+  LogOut,
+  ShieldCheck,
+  Sparkles,
+} from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
 import { type AuthUser, authApi, type Role } from "../lib/api";
@@ -66,6 +72,11 @@ export function AppShell({
       label: "Dashboard",
       to: "/dashboard",
       icon: <LayoutDashboard className="h-5 w-5" />,
+    },
+    {
+      label: "Program Amal Solih",
+      to: "/programs",
+      icon: <ClipboardList className="h-5 w-5" />,
     },
     ...(user.role.code === "admin"
       ? [
