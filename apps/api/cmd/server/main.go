@@ -111,6 +111,10 @@ func main() {
 
 			programsGroup.GET("/:id/budget-revisions", budgetRevisionHandler.ListProgramRevisions)
 			programsGroup.POST("/:id/budget-revisions", middleware.RequireRoles("admin", "divisi"), budgetRevisionHandler.CreateRevision)
+
+			programsGroup.GET("/:id/budget-summary", financeHandler.GetProgramBudgetSummary)
+			programsGroup.GET("/:id/budget-transactions", financeHandler.ListProgramTransactions)
+			programsGroup.POST("/:id/budget-transactions", middleware.RequireRoles("keuangan", "admin"), financeHandler.CreateTransaction)
 		}
 
 		approvalsGroup := api.Group("/approvals")
@@ -125,6 +129,11 @@ func main() {
 		{
 			financeGroup.GET("/reviews/queue", financeHandler.ListReviewQueue)
 			financeGroup.GET("/reviews", financeHandler.ListAllReviews)
+
+			financeGroup.GET("/realizations/overview", financeHandler.ListRealizationOverview)
+			financeGroup.GET("/transactions", financeHandler.ListAllTransactions)
+			financeGroup.PUT("/transactions/:txId", financeHandler.UpdateTransaction)
+			financeGroup.DELETE("/transactions/:txId", financeHandler.DeleteTransaction)
 		}
 
 		revisionsGroup := api.Group("/budget-revisions")
