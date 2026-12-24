@@ -1,7 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  CheckCircle2,
   ClipboardList,
+  FileSearch,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -78,6 +80,24 @@ export function AppShell({
       to: "/programs",
       icon: <ClipboardList className="h-5 w-5" />,
     },
+    ...(user.role.code === "keimaman" || user.role.code === "admin"
+      ? [
+          {
+            label: "Persetujuan Keimaman",
+            to: "/approvals" as const,
+            icon: <CheckCircle2 className="h-5 w-5" />,
+          },
+        ]
+      : []),
+    ...(user.role.code === "keuangan" || user.role.code === "admin"
+      ? [
+          {
+            label: "Review Keuangan",
+            to: "/finance/reviews" as const,
+            icon: <FileSearch className="h-5 w-5" />,
+          },
+        ]
+      : []),
     ...(user.role.code === "admin"
       ? [
           {

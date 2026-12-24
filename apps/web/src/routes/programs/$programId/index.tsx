@@ -1,9 +1,12 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
+  AlertCircle,
   ArrowLeft,
   Building2,
   Calendar,
+  ClipboardCheck,
+  Gavel,
   Pencil,
   Send,
   Trash2,
@@ -13,16 +16,29 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { AppShell } from "../../../components/AppShell";
+import { ApprovalDecisionModal } from "../../../components/approvals/ApprovalDecisionModal";
+import { DecisionBadge } from "../../../components/approvals/DecisionBadge";
+import { BudgetReviewModal } from "../../../components/finance/BudgetReviewModal";
+import { ReviewStatusBadge } from "../../../components/finance/ReviewStatusBadge";
 import { ProgramStatusBadge } from "../../../components/programs/ProgramStatusBadge";
 import { AnimatedTabs } from "../../../components/ui/animated-tabs";
-import { type AuthUser, programsApi } from "../../../lib/api";
-import { formatDateID, formatRupiah } from "../../../lib/utils";
+import {
+  approvalsApi,
+  type AuthUser,
+  financeApi,
+  programsApi,
+} from "../../../lib/api";
+import {
+  formatDateID,
+  formatDateTimeID,
+  formatRupiah,
+} from "../../../lib/utils";
 
 export const Route = createFileRoute("/programs/$programId/")({
   component: ProgramDetailPage,
 });
 
-type DetailTab = "overview" | "team" | "budget";
+type DetailTab = "overview" | "team" | "budget" | "reviews";
 
 function ProgramDetailPage() {
   const { programId } = Route.useParams();
@@ -30,7 +46,7 @@ function ProgramDetailPage() {
   return (
     <AppShell
       title="Detail Program Amal Solih"
-      subtitle="Tinjau informasi program, struktur pelaksana, dan rincian anggaran sebelum diajukan"
+      subtitle="Tinjau informasi program, struktur pelaksana, rincian anggaran, serta riwayat keputusan dan review"
     >
       {(user) => <ProgramDetailContent user={user} programId={programId} />}
     </AppShell>
@@ -48,6 +64,8 @@ function ProgramDetailContent({
   const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<DetailTab>("overview");
   const [showSubmitModal, setShowSubmitModal] = useState(false);
+  const [showDecisionModal, setShowDecisionModal] = useState(false);
+  const [showReviewModal, setShowReviewModal] = useState(false);
   const [feedback, setFeedback] = useState<{
     type: "success" | "error";
     text: string;
@@ -58,10 +76,24 @@ function ProgramDetailContent({
     queryFn: () => programsApi.getById(programId),
   });
 
+  const { data: approvalsRes, isLoading: loadingApprovals } = useQuery({
+    queryKey: ["approvals", "program", programId],
+    queryFn: () => approvalsApi.listByProgram(programId),
+    enabled: Boolean(data?.data),
+  });
+
+  const { data: reviewsRes, isLoading: loadingReviews } = useQuery({
+    queryKey: ["finance", "reviews", "program", programId],
+    queryFn: () => financeApi.listByProgram(programId),
+    enabled: Boolean(data?.data),
+  });
+
   const submitMutation = useMutation({
     mutationFn: () => programsApi.submit(programId),
     onSuccess: (res) => {
       queryClient.invalidateQueries({ queryKey: ["programs"] });
+      queryClient.invalidateQueries({ queryKey: ["approvals"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
       setShowSubmitModal(false);
       setFeedback({ type: "success", text: res.message });
     },
@@ -108,12 +140,30 @@ function ProgramDetailContent({
   }
 
   const program = data.data;
+  const approvals = approvalsRes?.data ?? [];
+  const reviews = reviewsRes?.data ?? [];
+  const latestApproval = approvals[0] ?? null;
+  const latestReview = reviews[0] ?? null;
+
   const canMutate =
     user.role.code === "admin" ||
     (user.role.code === "divisi" && user.division_id === program.division_id);
   const canEditOrSubmit =
     canMutate && (program.status === "draft" || program.status === "revision");
   const canDelete = canMutate && program.status === "draft";
+
+  const canDecide =
+    (user.role.code === "keimaman" || user.role.code === "admin") &&
+    !program.is_archived &&
+    program.status === "submitted";
+
+  const canReviewBudget =
+    (user.role.code === "keuangan" || user.role.code === "admin") &&
+    !program.is_archived &&
+    (program.status === "submitted" ||
+      program.status === "revision" ||
+      program.status === "approved" ||
+      program.status === "in_progress");
 
   return (
     <div className="space-y-6">
@@ -167,6 +217,35 @@ function ProgramDetailContent({
               <Send className="h-4 w-4" />
               Ajukan ke Keimaman
               <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
+            </button>
+          )}
+
+          {canReviewBudget && (
+            <button
+              type="button"
+              onClick={() => {
+                setFeedback(null);
+                setShowReviewModal(true);
+              }}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-800 shadow-xs hover:bg-slate-100"
+            >
+              <ClipboardCheck className="h-4 w-4" />
+              Review Anggaran
+            </button>
+          )}
+
+          {canDecide && (
+            <button
+              type="button"
+              onClick={() => {
+                setFeedback(null);
+                setShowDecisionModal(true);
+              }}
+              className="group/btn relative inline-flex items-center gap-1.5 rounded-lg bg-linear-to-br from-emerald-700 to-emerald-800 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:from-emerald-600 hover:to-emerald-700"
+            >
+              <Gavel className="h-4 w-4" />
+              Putuskan Program
+              <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-linear-to-r from-transparent via-emerald-300 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
             </button>
           )}
         </div>
@@ -252,6 +331,34 @@ function ProgramDetailContent({
         </div>
       </div>
 
+      {/* Sorotan Catatan Revisi / Penolakan dari Keimaman */}
+      {(program.status === "revision" || program.status === "rejected") &&
+        latestApproval && (
+          <div
+            className={`flex items-start gap-3 rounded-2xl border p-4 text-sm ${
+              program.status === "revision"
+                ? "border-amber-200 bg-amber-50 text-amber-900"
+                : "border-red-200 bg-red-50 text-red-900"
+            }`}
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" />
+            <div className="space-y-1">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="font-semibold">
+                  {program.status === "revision"
+                    ? "Catatan Revisi dari Keimaman"
+                    : "Alasan Penolakan dari Keimaman"}
+                </span>
+                <span className="text-xs opacity-75">
+                  ({latestApproval.approver.name} •{" "}
+                  {formatDateTimeID(latestApproval.decided_at)})
+                </span>
+              </div>
+              <p>{latestApproval.notes || "-"}</p>
+            </div>
+          </div>
+        )}
+
       {/* Aceternity Animated Tabs */}
       <AnimatedTabs
         layoutId="program-detail-tabs"
@@ -266,6 +373,10 @@ function ProgramDetailContent({
           {
             key: "budget",
             label: `Rincian Anggaran (${program.budgets.length})`,
+          },
+          {
+            key: "reviews",
+            label: `Review & Keputusan (${approvals.length + reviews.length})`,
           },
         ]}
       />
@@ -436,6 +547,116 @@ function ProgramDetailContent({
         </div>
       )}
 
+      {activeTab === "reviews" && (
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {/* Panel Riwayat Keputusan Keimaman */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <Gavel className="h-4 w-4 text-slate-400" />
+                Riwayat Keputusan Keimaman
+              </h3>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                {approvals.length}
+              </span>
+            </div>
+
+            {loadingApprovals ? (
+              <p className="text-sm text-slate-500">
+                Memuat riwayat keputusan...
+              </p>
+            ) : approvals.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-400">
+                Belum ada keputusan Keimaman untuk Program Amal Solih ini.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {approvals.map((entry) => (
+                  <article
+                    key={entry.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <DecisionBadge decision={entry.decision} />
+                      <span className="text-[11px] text-slate-400">
+                        {formatDateTimeID(entry.decided_at)}
+                      </span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-line text-sm text-slate-700">
+                      {entry.notes || "Tanpa catatan tambahan."}
+                    </p>
+                    <p className="mt-2 text-xs text-slate-500">
+                      Oleh{" "}
+                      <span className="font-medium text-slate-700">
+                        {entry.approver.name}
+                      </span>{" "}
+                      ({entry.approver.role.name})
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+
+          {/* Panel Riwayat Pemeriksaan Keuangan */}
+          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <div className="mb-4 flex items-center justify-between">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                <ClipboardCheck className="h-4 w-4 text-slate-400" />
+                Riwayat Pemeriksaan Keuangan
+              </h3>
+              <span className="rounded-full bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-600">
+                {reviews.length}
+              </span>
+            </div>
+
+            {loadingReviews ? (
+              <p className="text-sm text-slate-500">
+                Memuat riwayat pemeriksaan...
+              </p>
+            ) : reviews.length === 0 ? (
+              <p className="rounded-xl border border-dashed border-slate-200 px-4 py-6 text-center text-xs text-slate-400">
+                Belum ada catatan pemeriksaan anggaran dari tim Keuangan.
+              </p>
+            ) : (
+              <div className="space-y-3">
+                {reviews.map((entry) => (
+                  <article
+                    key={entry.id}
+                    className="rounded-xl border border-slate-200 bg-slate-50/70 p-4"
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <ReviewStatusBadge status={entry.status} />
+                      <span className="text-[11px] text-slate-400">
+                        {formatDateTimeID(entry.reviewed_at)}
+                      </span>
+                    </div>
+                    <p className="mt-2 whitespace-pre-line text-sm text-slate-700">
+                      {entry.notes}
+                    </p>
+                    {entry.recommendations && (
+                      <div className="mt-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600">
+                        <span className="font-semibold text-slate-700">
+                          Rekomendasi:
+                        </span>{" "}
+                        {entry.recommendations}
+                      </div>
+                    )}
+                    <p className="mt-2 text-xs text-slate-500">
+                      Oleh{" "}
+                      <span className="font-medium text-slate-700">
+                        {entry.reviewer.name}
+                      </span>{" "}
+                      ({entry.reviewer.role.name})
+                    </p>
+                  </article>
+                ))}
+              </div>
+            )}
+          </section>
+        </div>
+      )}
+
       {/* Modal Konfirmasi Submit */}
       {showSubmitModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-xs">
@@ -474,6 +695,33 @@ function ProgramDetailContent({
             </div>
           </div>
         </div>
+      )}
+
+      {showDecisionModal && (
+        <ApprovalDecisionModal
+          key={program.id}
+          program={program}
+          latestReview={latestReview}
+          onClose={() => setShowDecisionModal(false)}
+          onSuccess={(message) => {
+            setShowDecisionModal(false);
+            setActiveTab("reviews");
+            setFeedback({ type: "success", text: message });
+          }}
+        />
+      )}
+
+      {showReviewModal && (
+        <BudgetReviewModal
+          key={program.id}
+          program={program}
+          onClose={() => setShowReviewModal(false)}
+          onSuccess={(message) => {
+            setShowReviewModal(false);
+            setActiveTab("reviews");
+            setFeedback({ type: "success", text: message });
+          }}
+        />
       )}
     </div>
   );

@@ -11,8 +11,10 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AdminRouteImport } from './routes/admin'
+import { Route as ApprovalsRouteImport } from './routes/approvals'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as FinanceReviewsRouteImport } from './routes/finance/reviews'
 import { Route as ProgramsIndexRouteImport } from './routes/programs/index'
 import { Route as ProgramsNewRouteImport } from './routes/programs/new'
 import { Route as ProgramsProgramIdIndexRouteImport } from './routes/programs/$programId/index'
@@ -28,6 +30,11 @@ const AdminRoute = AdminRouteImport.update({
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApprovalsRoute = ApprovalsRouteImport.update({
+  id: '/approvals',
+  path: '/approvals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const DashboardRoute = DashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -36,6 +43,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const FinanceReviewsRoute = FinanceReviewsRouteImport.update({
+  id: '/finance/reviews',
+  path: '/finance/reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ProgramsIndexRoute = ProgramsIndexRouteImport.update({
@@ -62,8 +74,10 @@ const ProgramsProgramIdEditRoute = ProgramsProgramIdEditRouteImport.update({
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/approvals': typeof ApprovalsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/finance/reviews': typeof FinanceReviewsRoute
   '/programs/new': typeof ProgramsNewRoute
   '/programs/': typeof ProgramsIndexRoute
   '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
@@ -72,8 +86,10 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/approvals': typeof ApprovalsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/finance/reviews': typeof FinanceReviewsRoute
   '/programs/new': typeof ProgramsNewRoute
   '/programs': typeof ProgramsIndexRoute
   '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
@@ -83,8 +99,10 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/admin': typeof AdminRoute
+  '/approvals': typeof ApprovalsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/finance/reviews': typeof FinanceReviewsRoute
   '/programs/new': typeof ProgramsNewRoute
   '/programs/': typeof ProgramsIndexRoute
   '/programs/$programId/edit': typeof ProgramsProgramIdEditRoute
@@ -95,8 +113,10 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/admin'
+    | '/approvals'
     | '/dashboard'
     | '/login'
+    | '/finance/reviews'
     | '/programs/new'
     | '/programs/'
     | '/programs/$programId/edit'
@@ -105,8 +125,10 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/admin'
+    | '/approvals'
     | '/dashboard'
     | '/login'
+    | '/finance/reviews'
     | '/programs/new'
     | '/programs'
     | '/programs/$programId/edit'
@@ -115,8 +137,10 @@ export interface FileRouteTypes {
     | '__root__'
     | '/'
     | '/admin'
+    | '/approvals'
     | '/dashboard'
     | '/login'
+    | '/finance/reviews'
     | '/programs/new'
     | '/programs/'
     | '/programs/$programId/edit'
@@ -126,8 +150,10 @@ export interface FileRouteTypes {
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AdminRoute: typeof AdminRoute
+  ApprovalsRoute: typeof ApprovalsRoute
   DashboardRoute: typeof DashboardRoute
   LoginRoute: typeof LoginRoute
+  FinanceReviewsRoute: typeof FinanceReviewsRoute
   ProgramsNewRoute: typeof ProgramsNewRoute
   ProgramsIndexRoute: typeof ProgramsIndexRoute
   ProgramsProgramIdEditRoute: typeof ProgramsProgramIdEditRoute
@@ -150,6 +176,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/approvals': {
+      id: '/approvals'
+      path: '/approvals'
+      fullPath: '/approvals'
+      preLoaderRoute: typeof ApprovalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/dashboard': {
       id: '/dashboard'
       path: '/dashboard'
@@ -162,6 +195,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/finance/reviews': {
+      id: '/finance/reviews'
+      path: '/finance/reviews'
+      fullPath: '/finance/reviews'
+      preLoaderRoute: typeof FinanceReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/programs/': {
@@ -198,8 +238,10 @@ declare module '@tanstack/react-router' {
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AdminRoute: AdminRoute,
+  ApprovalsRoute: ApprovalsRoute,
   DashboardRoute: DashboardRoute,
   LoginRoute: LoginRoute,
+  FinanceReviewsRoute: FinanceReviewsRoute,
   ProgramsNewRoute: ProgramsNewRoute,
   ProgramsIndexRoute: ProgramsIndexRoute,
   ProgramsProgramIdEditRoute: ProgramsProgramIdEditRoute,

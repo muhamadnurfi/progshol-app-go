@@ -306,3 +306,160 @@ export const programsApi = {
       method: "PATCH",
     }),
 };
+
+export type ApprovalDecision = "approved" | "revision_requested" | "rejected";
+
+export type BudgetReviewStatus = "feasible" | "needs_clarification" | "noted";
+
+export interface ProgramApproval {
+  id: string;
+  program_id: string;
+  program?: Program;
+  approver_id: string;
+  approver: AuthUser;
+  decision: ApprovalDecision;
+  notes: string | null;
+  decided_at: string;
+  created_at: string;
+}
+
+export interface BudgetReview {
+  id: string;
+  program_id: string;
+  program?: Program;
+  budget_revision_id: string | null;
+  reviewer_id: string;
+  reviewer: AuthUser;
+  status: BudgetReviewStatus;
+  notes: string;
+  recommendations: string | null;
+  reviewed_at: string;
+  created_at: string;
+}
+
+export interface PendingProgramItem extends Program {
+  budget_item_count: number;
+  budget_review_count: number;
+  latest_budget_review: BudgetReview | null;
+}
+
+export interface ReviewQueueItem extends Program {
+  budget_item_count: number;
+  review_count: number;
+  latest_review: BudgetReview | null;
+}
+
+export interface ApprovalPendingFilters {
+  work_year_id?: string;
+  division_id?: string;
+  search?: string;
+}
+
+export interface ApprovalHistoryFilters {
+  decision?: string;
+  work_year_id?: string;
+  division_id?: string;
+}
+
+export interface ReviewQueueFilters {
+  status?: string;
+  work_year_id?: string;
+  division_id?: string;
+  search?: string;
+  reviewed?: "true" | "false" | "";
+}
+
+export interface ReviewHistoryFilters {
+  status?: string;
+  work_year_id?: string;
+  division_id?: string;
+}
+
+export const approvalsApi = {
+  listPending: (filters: ApprovalPendingFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{ data: PendingProgramItem[] }>(
+      `/approvals/pending${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  listHistory: (filters: ApprovalHistoryFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.decision) params.set("decision", filters.decision);
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    const qs = params.toString();
+    return request<{ data: ProgramApproval[] }>(
+      `/approvals/history${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  listByProgram: (programId: string) =>
+    request<{ data: ProgramApproval[] }>(`/programs/${programId}/approvals`),
+
+  decide: (
+    programId: string,
+    payload: { decision: ApprovalDecision; notes: string },
+  ) =>
+    request<{
+      message: string;
+      data: {
+        approval: ProgramApproval;
+        program_status: ProgramStatus;
+        approved_at: string | null;
+      };
+    }>(`/programs/${programId}/approvals`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+};
+
+export const financeApi = {
+  listQueue: (filters: ReviewQueueFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.status) params.set("status", filters.status);
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    if (filters.reviewed) params.set("reviewed", filters.reviewed);
+    const qs = params.toString();
+    return request<{ data: ReviewQueueItem[] }>(
+      `/finance/reviews/queue${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  listHistory: (filters: ReviewHistoryFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.status) params.set("status", filters.status);
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    const qs = params.toString();
+    return request<{ data: BudgetReview[] }>(
+      `/finance/reviews${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  listByProgram: (programId: string) =>
+    request<{ data: BudgetReview[] }>(`/programs/${programId}/budget-reviews`),
+
+  createReview: (
+    programId: string,
+    payload: {
+      budget_revision_id?: string | null;
+      status: BudgetReviewStatus;
+      notes: string;
+      recommendations?: string;
+    },
+  ) =>
+    request<{ message: string; data: BudgetReview }>(
+      `/programs/${programId}/budget-reviews`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
+};
