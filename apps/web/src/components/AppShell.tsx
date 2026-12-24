@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate } from "@tanstack/react-router";
 import {
+  Activity,
   Banknote,
   CheckCircle2,
   ClipboardList,
@@ -86,6 +87,11 @@ export function AppShell({
       label: "Revisi Anggaran",
       to: "/budget-revisions",
       icon: <FileDiff className="h-5 w-5" />,
+    },
+    {
+      label: "Monitoring & Evaluasi",
+      to: "/monitoring",
+      icon: <Activity className="h-5 w-5" />,
     },
     ...(user.role.code === "keimaman" || user.role.code === "admin"
       ? [

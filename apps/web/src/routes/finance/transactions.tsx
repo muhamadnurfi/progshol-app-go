@@ -14,7 +14,7 @@ import { AnimatedTabs } from "../../components/ui/animated-tabs";
 import { Input } from "../../components/ui/input";
 import { type BudgetTransaction, financeApi, programsApi } from "../../lib/api";
 import { cn, formatDateID, formatRupiah } from "../../lib/utils";
-import { ConfirmDialog } from "#/components/ui/confirm-diaglog";
+import { ConfirmDialog } from "#/components/ui/confirm-dialog";
 
 export const Route = createFileRoute("/finance/transactions")({
   component: FinanceTransactionsPage,

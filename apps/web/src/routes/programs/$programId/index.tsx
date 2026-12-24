@@ -47,13 +47,20 @@ import {
   formatRupiah,
 } from "../../../lib/utils";
 import { ProgramRealizationSection } from "../../../components/finance/ProgramRealizationSection";
+import { ProgramMonitoringSection } from "#/components/monitoring/ProgramMonitoringSection";
 
 export const Route = createFileRoute("/programs/$programId/")({
   component: ProgramDetailPage,
 });
 
 type DetailTab =
-  "overview" | "team" | "budget" | "realizations" | "revisions" | "reviews";
+  | "overview"
+  | "team"
+  | "budget"
+  | "realizations"
+  | "monitoring"
+  | "revisions"
+  | "reviews";
 
 function ProgramDetailPage() {
   const { programId } = Route.useParams();
@@ -521,6 +528,10 @@ function ProgramDetailContent({
             label: `Realisasi (${budgetSummary?.transaction_count ?? 0})`,
           },
           {
+            key: "monitoring",
+            label: `Progres & Evaluasi (${program.progress_percent}%)`,
+          },
+          {
             key: "revisions",
             label: `Revisi Anggaran (${revisions.length})`,
           },
@@ -701,6 +712,15 @@ function ProgramDetailContent({
         <ProgramRealizationSection
           user={user}
           program={program}
+          onFeedback={setFeedback}
+        />
+      )}
+
+      {activeTab === "monitoring" && (
+        <ProgramMonitoringSection
+          user={user}
+          program={program}
+          totalSpent={budgetSummary?.total_spent}
           onFeedback={setFeedback}
         />
       )}

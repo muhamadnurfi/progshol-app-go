@@ -15,6 +15,7 @@ import { Route as ApprovalsRouteImport } from './routes/approvals'
 import { Route as BudgetRevisionsRouteImport } from './routes/budget-revisions'
 import { Route as DashboardRouteImport } from './routes/dashboard'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as MonitoringRouteImport } from './routes/monitoring'
 import { Route as FinanceReviewsRouteImport } from './routes/finance/reviews'
 import { Route as FinanceTransactionsRouteImport } from './routes/finance/transactions'
 import { Route as ProgramsIndexRouteImport } from './routes/programs/index'
@@ -50,6 +51,11 @@ const DashboardRoute = DashboardRouteImport.update({
 const LoginRoute = LoginRouteImport.update({
   id: '/login',
   path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const MonitoringRoute = MonitoringRouteImport.update({
+  id: '/monitoring',
+  path: '/monitoring',
   getParentRoute: () => rootRouteImport,
 } as any)
 const FinanceReviewsRoute = FinanceReviewsRouteImport.update({
@@ -90,6 +96,7 @@ export interface FileRoutesByFullPath {
   '/budget-revisions': typeof BudgetRevisionsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/monitoring': typeof MonitoringRoute
   '/finance/reviews': typeof FinanceReviewsRoute
   '/finance/transactions': typeof FinanceTransactionsRoute
   '/programs/new': typeof ProgramsNewRoute
@@ -104,6 +111,7 @@ export interface FileRoutesByTo {
   '/budget-revisions': typeof BudgetRevisionsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/monitoring': typeof MonitoringRoute
   '/finance/reviews': typeof FinanceReviewsRoute
   '/finance/transactions': typeof FinanceTransactionsRoute
   '/programs/new': typeof ProgramsNewRoute
@@ -119,6 +127,7 @@ export interface FileRoutesById {
   '/budget-revisions': typeof BudgetRevisionsRoute
   '/dashboard': typeof DashboardRoute
   '/login': typeof LoginRoute
+  '/monitoring': typeof MonitoringRoute
   '/finance/reviews': typeof FinanceReviewsRoute
   '/finance/transactions': typeof FinanceTransactionsRoute
   '/programs/new': typeof ProgramsNewRoute
@@ -135,6 +144,7 @@ export interface FileRouteTypes {
     | '/budget-revisions'
     | '/dashboard'
     | '/login'
+    | '/monitoring'
     | '/finance/reviews'
     | '/finance/transactions'
     | '/programs/new'
@@ -149,6 +159,7 @@ export interface FileRouteTypes {
     | '/budget-revisions'
     | '/dashboard'
     | '/login'
+    | '/monitoring'
     | '/finance/reviews'
     | '/finance/transactions'
     | '/programs/new'
@@ -163,6 +174,7 @@ export interface FileRouteTypes {
     | '/budget-revisions'
     | '/dashboard'
     | '/login'
+    | '/monitoring'
     | '/finance/reviews'
     | '/finance/transactions'
     | '/programs/new'
@@ -178,6 +190,7 @@ export interface RootRouteChildren {
   BudgetRevisionsRoute: typeof BudgetRevisionsRoute
   DashboardRoute: typeof DashboardRoute
   LoginRoute: typeof LoginRoute
+  MonitoringRoute: typeof MonitoringRoute
   FinanceReviewsRoute: typeof FinanceReviewsRoute
   FinanceTransactionsRoute: typeof FinanceTransactionsRoute
   ProgramsNewRoute: typeof ProgramsNewRoute
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/login'
       fullPath: '/login'
       preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/monitoring': {
+      id: '/monitoring'
+      path: '/monitoring'
+      fullPath: '/monitoring'
+      preLoaderRoute: typeof MonitoringRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/finance/reviews': {
@@ -282,6 +302,7 @@ const rootRouteChildren: RootRouteChildren = {
   BudgetRevisionsRoute: BudgetRevisionsRoute,
   DashboardRoute: DashboardRoute,
   LoginRoute: LoginRoute,
+  MonitoringRoute: MonitoringRoute,
   FinanceReviewsRoute: FinanceReviewsRoute,
   FinanceTransactionsRoute: FinanceTransactionsRoute,
   ProgramsNewRoute: ProgramsNewRoute,

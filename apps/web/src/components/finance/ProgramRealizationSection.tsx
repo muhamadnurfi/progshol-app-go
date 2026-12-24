@@ -19,7 +19,7 @@ import { cn, formatDateID, formatRupiah } from "../../lib/utils";
 import { Input } from "../ui/input";
 import { TransactionFormModal } from "./TransactionFormModal";
 import { UtilizationBar } from "./UtilizationBar";
-import { ConfirmDialog } from "../ui/confirm-diaglog";
+import { ConfirmDialog } from "../ui/confirm-dialog";
 
 interface ProgramRealizationSectionProps {
   user: AuthUser;

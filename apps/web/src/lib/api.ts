@@ -2,6 +2,7 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
 
 export type BudgetRevisionStatus = "pending" | "approved" | "rejected";
 export type BudgetRevisionDecision = "approved" | "rejected";
+export type EvaluationStatus = "not_evaluated" | "in_progress" | "completed";
 export interface Role {
   id: string;
   code: "admin" | "keimaman" | "keuangan" | "divisi";
@@ -331,6 +332,124 @@ export interface AllTransactionsFilters {
   start_date?: string;
   end_date?: string;
   search?: string;
+}
+
+export interface ProgramProgress {
+  id: string;
+  program_id: string;
+  program?: Program;
+  progress_percent: number;
+  progress_note: string;
+  obstacles: string | null;
+  documentation_url: string | null;
+  recorded_by: string;
+  recorder: AuthUser;
+  recorded_at: string;
+  created_at: string;
+}
+
+export interface ProgramProgressMeta {
+  program_id: string;
+  program_status: ProgramStatus;
+  progress_percent: number;
+  entry_count: number;
+  evaluation_status: EvaluationStatus;
+  progress_locked: boolean;
+}
+
+export interface ProgramStateTransition {
+  status: ProgramStatus;
+  progress_percent: number;
+  previous_status: ProgramStatus;
+  status_changed: boolean;
+}
+
+export interface ProgramEvaluation {
+  id: string;
+  program_id: string;
+  program?: Program;
+  status: EvaluationStatus;
+  execution_result: string | null;
+  achieved_targets: string | null;
+  unachieved_targets: string | null;
+  obstacles: string | null;
+  improvement_suggestions: string | null;
+  total_realization: number;
+  documentation_url: string | null;
+  evaluated_by: string | null;
+  evaluator?: AuthUser | null;
+  evaluated_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface MonitoringOverviewItem {
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  program_status: ProgramStatus;
+  progress_percent: number;
+  work_year_id: string;
+  work_year: number;
+  division_id: string;
+  division_name: string;
+  pic_name: string;
+  start_date: string;
+  end_date: string;
+  progress_count: number;
+  last_recorded_at: string | null;
+  last_obstacles: string | null;
+  evaluation_status: EvaluationStatus;
+  has_evaluation: boolean;
+  evaluation_total_realization: number;
+  evaluated_at: string | null;
+  total_budget: number;
+  total_spent: number;
+  utilization_percent: number;
+}
+
+export interface MonitoringOverviewMeta {
+  total_programs: number;
+  approved_count: number;
+  in_progress_count: number;
+  completed_count: number;
+  evaluated_count: number;
+  eval_in_progress: number;
+  pending_eval_count: number;
+  avg_progress_percent: number;
+}
+
+export interface MonitoringOverviewFilters {
+  work_year_id?: string;
+  division_id?: string;
+  status?: string;
+  evaluation_status?: EvaluationStatus | "";
+  search?: string;
+}
+
+export interface EvaluationsListFilters {
+  work_year_id?: string;
+  division_id?: string;
+  status?: EvaluationStatus | "";
+  search?: string;
+}
+
+export interface CreateProgressPayload {
+  progress_percent: number;
+  progress_note: string;
+  obstacles?: string;
+  documentation_url?: string;
+  recorded_at?: string;
+}
+
+export interface EvaluationUpsertPayload {
+  status: EvaluationStatus;
+  execution_result?: string;
+  achieved_targets?: string;
+  unachieved_targets?: string;
+  obstacles?: string;
+  improvement_suggestions?: string;
+  documentation_url?: string;
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -812,4 +931,79 @@ export const budgetRevisionsApi = {
       method: "POST",
       body: JSON.stringify(payload),
     }),
+};
+
+export const monitoringApi = {
+  listOverview: (filters: MonitoringOverviewFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.status) params.set("status", filters.status);
+    if (filters.evaluation_status)
+      params.set("evaluation_status", filters.evaluation_status);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{
+      data: MonitoringOverviewItem[];
+      meta: MonitoringOverviewMeta;
+    }>(`/monitoring/overview${qs ? `?${qs}` : ""}`);
+  },
+
+  listEvaluations: (filters: EvaluationsListFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    if (filters.status) params.set("status", filters.status);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{ data: ProgramEvaluation[] }>(
+      `/monitoring/evaluations${qs ? `?${qs}` : ""}`,
+    );
+  },
+
+  listProgramProgress: (programId: string) =>
+    request<{ data: ProgramProgress[]; meta: ProgramProgressMeta }>(
+      `/programs/${programId}/progress`,
+    ),
+
+  createProgress: (programId: string, payload: CreateProgressPayload) =>
+    request<{
+      message: string;
+      data: ProgramProgress;
+      program_state: ProgramStateTransition;
+    }>(`/programs/${programId}/progress`, {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+
+  deleteProgress: (progressId: string) =>
+    request<{
+      message: string;
+      program_state: ProgramStateTransition;
+    }>(`/monitoring/progress/${progressId}`, {
+      method: "DELETE",
+    }),
+
+  getProgramEvaluation: (programId: string) =>
+    request<{ data: ProgramEvaluation | null }>(
+      `/programs/${programId}/evaluation`,
+    ),
+
+  createEvaluation: (programId: string, payload: EvaluationUpsertPayload) =>
+    request<{ message: string; data: ProgramEvaluation }>(
+      `/programs/${programId}/evaluation`,
+      {
+        method: "POST",
+        body: JSON.stringify(payload),
+      },
+    ),
+
+  updateEvaluation: (programId: string, payload: EvaluationUpsertPayload) =>
+    request<{ message: string; data: ProgramEvaluation }>(
+      `/programs/${programId}/evaluation`,
+      {
+        method: "PUT",
+        body: JSON.stringify(payload),
+      },
+    ),
 };
