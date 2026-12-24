@@ -18,7 +18,7 @@ function AdminPage() {
   return (
     <AppShell
       title="Master Data Admin"
-      subtitle="Kelola pengguna, divisi organisasi, dan periode tahun kerja aktif Progshol"
+      subtitle="Kelola pengguna, divisi organisasi, dan periode tahun amal solih aktif Progshol"
       allowedRoles={["admin"]}
     >
       {(user) => (
@@ -30,7 +30,7 @@ function AdminPage() {
             tabs={[
               { key: "users", label: "Pengguna" },
               { key: "divisions", label: "Divisi" },
-              { key: "work_years", label: "Tahun Kerja" },
+              { key: "work_years", label: "Tahun Amal Solih" },
             ]}
           />
 

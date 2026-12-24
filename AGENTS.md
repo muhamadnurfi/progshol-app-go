@@ -26,7 +26,7 @@ Monorepo dengan dua aplikasi utama:
 
 1. **Nominal Uang Wajib Integer:** Seluruh nominal Rupiah wajib memakai `int64` di Go dan `BIGINT` di PostgreSQL. **DILARANG** memakai `float32`/`float64` untuk perhitungan keuangan.
 2. **RBAC Wajib di Backend:** Validasi role (`admin`, `keimaman`, `keuangan`, `divisi`) dan kepemilikan `division_id` wajib ditegakkan di middleware/handler Golang, bukan hanya menyembunyikan tombol di UI.
-3. **Transaksi Database:** Operasi lintas tabel (seperti ganti tahun kerja aktif, approval program, approval revisi anggaran yang menimpa `program_budgets`, dan pencatatan `audit_logs`) **wajib** dibungkus `db.Transaction(...)`.
+3. **Transaksi Database:** Operasi lintas tabel (seperti ganti tahun amal solih aktif, approval program, approval revisi anggaran yang menimpa `program_budgets`, dan pencatatan `audit_logs`) **wajib** dibungkus `db.Transaction(...)`.
 4. **Audit Log Append-Only:** Setiap mutasi penting (create, update, submit, approve, reject, revise, deactivate) wajib menulis entri ke `audit_logs` tanpa pernah menghapus/mengubah baris log lama.
 5. **Auth & Cookie:**
    - Autentikasi menggunakan custom JWT HTTP-only Cookie di `apps/api`. Jangan pasang library auth terpisah (seperti Better Auth) di `apps/web`.

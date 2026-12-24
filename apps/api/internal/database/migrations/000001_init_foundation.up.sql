@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS divisions (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- 3. Tabel Work Years (Periode Tahun Kerja)
+-- 3. Tabel Work Years (Periode Tahun amal solih)
 CREATE TABLE IF NOT EXISTS work_years (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     year SMALLINT NOT NULL UNIQUE CHECK (year >= 2020 AND year <= 2100),
@@ -28,7 +28,7 @@ CREATE TABLE IF NOT EXISTS work_years (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
--- Hanya boleh ada 1 tahun kerja aktif pada satu waktu
+-- Hanya boleh ada 1 tahun amal solih aktif pada satu waktu
 CREATE UNIQUE INDEX IF NOT EXISTS idx_work_years_single_active
     ON work_years (is_active)
     WHERE is_active = TRUE;

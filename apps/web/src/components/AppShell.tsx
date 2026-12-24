@@ -99,7 +99,7 @@ export function AppShell({
                   Progshol
                 </p>
                 <p className="text-[11px] text-slate-500">
-                  Program Kerja Tahunan
+                  Program Amal Solih Tahunan
                 </p>
               </motion.div>
             </div>

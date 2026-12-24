@@ -13,8 +13,8 @@ export const Route = createFileRoute("/login")({
 function BottomGradient() {
   return (
     <>
-      <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-gradient-to-r from-transparent via-cyan-400 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
-      <span className="absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-gradient-to-r from-transparent via-indigo-400 to-transparent opacity-0 blur-xs transition duration-500 group-hover/btn:opacity-100" />
+      <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-linear-to-r from-transparent via-cyan-400 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
+      <span className="absolute inset-x-10 -bottom-px mx-auto block h-px w-1/2 bg-linear-to-r from-transparent via-indigo-400 to-transparent opacity-0 blur-xs transition duration-500 group-hover/btn:opacity-100" />
     </>
   );
 }
@@ -41,7 +41,7 @@ function LoginPage() {
   return (
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-slate-50 px-4">
       {/* Aceternity Dot Background */}
-      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:20px_20px]" />
+      <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] bg-size-[20px_20px]" />
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_25%,#f8fafc_80%)]" />
 
       <motion.div
@@ -108,7 +108,7 @@ function LoginPage() {
           <button
             type="submit"
             disabled={loginMutation.isPending}
-            className="group/btn relative mt-2 block h-10 w-full rounded-lg bg-gradient-to-br from-slate-900 to-slate-800 text-sm font-medium text-white shadow-sm transition hover:from-slate-800 hover:to-slate-700 disabled:opacity-50"
+            className="group/btn relative mt-2 block h-10 w-full rounded-lg bg-linear-to-br from-slate-900 to-slate-800 text-sm font-medium text-white shadow-sm transition hover:from-slate-800 hover:to-slate-700 disabled:opacity-50"
           >
             {loginMutation.isPending ? "Memproses..." : "Masuk ke Progshol →"}
             <BottomGradient />

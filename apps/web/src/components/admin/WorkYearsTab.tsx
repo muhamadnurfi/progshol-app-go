@@ -64,7 +64,7 @@ export function WorkYearsTab() {
             htmlFor="work-year-input"
             className="mb-1 block text-xs font-medium text-slate-700"
           >
-            Tambah Periode Tahun Kerja (2020 - 2100)
+            Tambah Periode Tahun Amal Solih (2020 - 2100)
           </label>
           <input
             id="work-year-input"
@@ -88,7 +88,7 @@ export function WorkYearsTab() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading ? (
-          <p className="text-sm text-slate-500">Memuat tahun kerja...</p>
+          <p className="text-sm text-slate-500">Memuat tahun amal solih...</p>
         ) : (
           (yearsRes?.data ?? []).map((wy) => (
             <div

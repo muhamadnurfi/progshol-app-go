@@ -27,7 +27,7 @@ func main() {
 
 	// 2. Seed Divisions (5 divisi sesuai PRD)
 	divisions := []models.Division{
-		{Code: "keimaman", Name: "Keimaman", Description: "Mengawasi seluruh program dan memberikan persetujuan program kerja"},
+		{Code: "keimaman", Name: "Keimaman", Description: "Mengawasi seluruh program dan memberikan persetujuan program amal solih"},
 		{Code: "keuangan", Name: "Keuangan", Description: "Memeriksa, mengevaluasi, dan memantau anggaran program"},
 		{Code: "penerobos", Name: "Penerobos", Description: "Mengelola program pengajian dan kegiatan keagamaan"},
 		{Code: "muda_mudi", Name: "Pengurus Muda-mudi", Description: "Mengelola program dan kegiatan kepemudaan"},

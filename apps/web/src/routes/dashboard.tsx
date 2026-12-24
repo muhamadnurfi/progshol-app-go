@@ -33,7 +33,7 @@ function DashboardPage() {
           {
             title: "Divisi",
             value: user.division?.name ?? "Lintas Divisi (Admin)",
-            desc: "Unit kerja penanggung jawab program",
+            desc: "Unit amal solih penanggung jawab program",
             icon: <Building2 className="h-4 w-4 text-indigo-600" />,
           },
         ];

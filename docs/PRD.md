@@ -1,20 +1,21 @@
 # PROGSHOL
+
 ## Product Requirement Document (PRD)
 
-| Informasi | Detail |
-|---|---|
-| Nama Produk | Progshol |
-| Versi Dokumen | 3.0 |
-| Status | Final — Modern Full-Stack Edition |
-| Jenis Aplikasi | Web-Based Annual Work Program Management System |
-| Target Pengguna | Satu organisasi |
-| Bahasa Utama | Bahasa Indonesia |
-| Arsitektur | Modern Full-Stack Web Application |
-| Backend | Golang + Gin + GORM |
-| Frontend | React + TypeScript + TanStack Start |
-| Database | PostgreSQL |
-| Hosting | Vercel |
-| Repository | GitHub Monorepo |
+| Informasi       | Detail                                          |
+| --------------- | ----------------------------------------------- |
+| Nama Produk     | Progshol                                        |
+| Versi Dokumen   | 3.0                                             |
+| Status          | Final — Modern Full-Stack Edition               |
+| Jenis Aplikasi  | Web-Based Annual Work Program Management System |
+| Target Pengguna | Satu organisasi                                 |
+| Bahasa Utama    | Bahasa Indonesia                                |
+| Arsitektur      | Modern Full-Stack Web Application               |
+| Backend         | Golang + Gin + GORM                             |
+| Frontend        | React + TypeScript + TanStack Start             |
+| Database        | PostgreSQL                                      |
+| Hosting         | Vercel                                          |
+| Repository      | GitHub Monorepo                                 |
 
 ---
 
@@ -22,17 +23,17 @@
 
 ## 1.1 Deskripsi Produk
 
-Progshol merupakan aplikasi berbasis web untuk mengelola seluruh program kerja tahunan organisasi secara terpusat dan terstruktur.
+Progshol merupakan aplikasi berbasis web untuk mengelola seluruh program amal solih tahunan organisasi secara terpusat dan terstruktur.
 
-Aplikasi mencakup seluruh siklus pengelolaan program kerja, mulai dari perencanaan dan pengajuan program oleh masing-masing divisi, persetujuan oleh tim Keimaman, pemeriksaan kelayakan anggaran oleh Divisi Keuangan, monitoring pelaksanaan, pencatatan realisasi pengeluaran, hingga evaluasi program.
+Aplikasi mencakup seluruh siklus pengelolaan program amal solih, mulai dari perencanaan dan pengajuan program oleh masing-masing divisi, persetujuan oleh tim Keimaman, pemeriksaan kelayakan anggaran oleh Divisi Keuangan, monitoring pelaksanaan, pencatatan realisasi pengeluaran, hingga evaluasi program.
 
-Progshol dirancang untuk meningkatkan transparansi, akuntabilitas, efisiensi administrasi, serta kemudahan pemantauan program kerja dan anggaran organisasi.
+Progshol dirancang untuk meningkatkan transparansi, akuntabilitas, efisiensi administrasi, serta kemudahan pemantauan program amal solih dan anggaran organisasi.
 
 ## 1.2 Latar Belakang
 
-Pengelolaan program kerja secara manual menggunakan dokumen, spreadsheet, atau media komunikasi terpisah memiliki beberapa permasalahan:
+Pengelolaan program amal solih secara manual menggunakan dokumen, spreadsheet, atau media komunikasi terpisah memiliki beberapa permasalahan:
 
-- Data program kerja tersebar di berbagai dokumen.
+- Data program amal solih tersebar di berbagai dokumen.
 - Proses pengajuan dan persetujuan sulit dipantau secara terpusat.
 - Riwayat perubahan program dan anggaran tidak terdokumentasi secara konsisten.
 - Pemantauan pelaksanaan program belum terstruktur.
@@ -40,17 +41,17 @@ Pengelolaan program kerja secara manual menggunakan dokumen, spreadsheet, atau m
 - Evaluasi program tidak tersimpan dalam format yang konsisten.
 - Penyusunan laporan tahunan membutuhkan waktu dan proses rekapitulasi berulang.
 
-Progshol hadir sebagai solusi terintegrasi yang menggunakan basis data relasional untuk memastikan konsistensi data, keterlacakan aktivitas, dan kemudahan pengelolaan program kerja.
+Progshol hadir sebagai solusi terintegrasi yang menggunakan basis data relasional untuk memastikan konsistensi data, keterlacakan aktivitas, dan kemudahan pengelolaan program amal solih.
 
 ## 1.3 Tujuan Produk
 
-1. Memusatkan seluruh data program kerja tahunan organisasi.
-2. Mempermudah setiap divisi dalam menyusun, mengajukan, dan mengelola program kerja.
+1. Memusatkan seluruh data program amal solih tahunan organisasi.
+2. Mempermudah setiap divisi dalam menyusun, mengajukan, dan mengelola program amal solih.
 3. Memfasilitasi persetujuan program dan revisi anggaran oleh tim Keimaman.
 4. Memfasilitasi pemeriksaan kelayakan anggaran dan pencatatan realisasi oleh Divisi Keuangan.
 5. Memantau perkembangan pelaksanaan program secara terukur.
 6. Mendokumentasikan hasil evaluasi program sebagai referensi perencanaan tahun berikutnya.
-7. Menyediakan laporan program kerja, anggaran, dan evaluasi yang dapat difilter dan diekspor.
+7. Menyediakan laporan program amal solih, anggaran, dan evaluasi yang dapat difilter dan diekspor.
 8. Meningkatkan transparansi dan akuntabilitas melalui pencatatan audit log.
 9. Menyediakan sistem yang aman, responsif, mudah dipelihara, dan dapat dikembangkan secara berkelanjutan.
 
@@ -59,9 +60,9 @@ Progshol hadir sebagai solusi terintegrasi yang menggunakan basis data relasiona
 Progshol mencakup:
 
 - Manajemen akun, role, dan divisi.
-- Manajemen periode tahun kerja.
+- Manajemen periode tahun amal solih.
 - Dashboard berdasarkan role dan permission.
-- Manajemen program kerja.
+- Manajemen program amal solih.
 - Pengajuan dan persetujuan program.
 - Manajemen anggaran dan revisi anggaran.
 - Pemeriksaan anggaran oleh Keuangan.
@@ -70,7 +71,7 @@ Progshol mencakup:
 - Evaluasi program.
 - Laporan dan analitik.
 - Audit log.
-- Pengarsipan program kerja tahunan.
+- Pengarsipan program amal solih tahunan.
 
 ## 1.5 Batasan Produk
 
@@ -92,13 +93,13 @@ Progshol memiliki batasan berikut:
 
 Progshol mengakomodasi lima divisi utama.
 
-| Divisi | Tanggung Jawab |
-|---|---|
-| Keimaman | Mengawasi seluruh program kerja serta memberikan persetujuan program dan revisi anggaran. |
-| Keuangan | Memeriksa kelayakan anggaran, memberikan rekomendasi, mencatat realisasi pengeluaran, dan memantau sisa anggaran. |
-| Penerobos | Mengelola program pengajian dan kegiatan keagamaan. |
-| Pengurus Muda-mudi | Mengelola program dan kegiatan kepemudaan. |
-| PPG | Mengelola program caberawit serta kegiatan anak-anak sesuai lingkup PPG. |
+| Divisi             | Tanggung Jawab                                                                                                    |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------- |
+| Keimaman           | Mengawasi seluruh program amal solih serta memberikan persetujuan program dan revisi anggaran.                    |
+| Keuangan           | Memeriksa kelayakan anggaran, memberikan rekomendasi, mencatat realisasi pengeluaran, dan memantau sisa anggaran. |
+| Penerobos          | Mengelola program pengajian dan kegiatan keagamaan.                                                               |
+| Pengurus Muda-mudi | Mengelola program dan kegiatan kepemudaan.                                                                        |
+| PPG                | Mengelola program caberawit serta kegiatan anak-anak sesuai lingkup PPG.                                          |
 
 Setiap program wajib memiliki satu divisi penanggung jawab utama.
 
@@ -121,9 +122,9 @@ Hak akses:
 - Mengelola akun pengguna.
 - Mengatur role dan permission.
 - Mengelola divisi.
-- Mengelola tahun kerja.
+- Mengelola tahun amal solih.
 - Mengatur konfigurasi sistem.
-- Melihat seluruh program kerja.
+- Melihat seluruh program amal solih.
 - Melihat seluruh anggaran dan laporan.
 - Melihat audit log.
 - Mengelola pengarsipan program.
@@ -138,15 +139,15 @@ Keimaman bertanggung jawab atas pengawasan program dan persetujuan administratif
 
 Hak akses:
 
-- Melihat seluruh program kerja.
-- Membuat dan mengajukan program kerja Keimaman sendiri.
-- Menyetujui program kerja.
-- Menolak program kerja.
+- Melihat seluruh program amal solih.
+- Membuat dan mengajukan program amal solih Keimaman sendiri.
+- Menyetujui program amal solih.
+- Menolak program amal solih.
 - Meminta revisi program.
 - Menyetujui atau menolak revisi anggaran.
 - Melihat monitoring pelaksanaan program.
 - Melihat evaluasi program.
-- Melihat laporan program kerja dan anggaran.
+- Melihat laporan program amal solih dan anggaran.
 
 Keimaman tidak diperbolehkan menyetujui pengajuan program atau revisi anggaran miliknya sendiri.
 
@@ -166,7 +167,7 @@ Hak akses:
 - Melihat sisa anggaran.
 - Melihat laporan keuangan program.
 
-Keuangan tidak memiliki kewenangan untuk menyetujui atau menolak program kerja.
+Keuangan tidak memiliki kewenangan untuk menyetujui atau menolak program amal solih.
 
 ### 3.1.4 User Divisi
 
@@ -174,9 +175,9 @@ User Divisi meliputi Penerobos, Pengurus Muda-mudi, dan PPG.
 
 Hak akses:
 
-- Membuat program kerja divisinya.
+- Membuat program amal solih divisinya.
 - Menyimpan program sebagai draft.
-- Mengajukan program kerja.
+- Mengajukan program amal solih.
 - Memperbaiki program yang diminta revisi.
 - Melihat status pengajuan.
 - Melihat rincian anggaran program divisinya.
@@ -191,20 +192,20 @@ User Divisi tidak dapat mengakses atau mengubah program milik divisi lain kecual
 
 ## 3.2 Matriks Hak Akses
 
-| Fitur | Admin | Keimaman | Keuangan | User Divisi |
-|---|---|---|---|---|
-| Manajemen pengguna dan sistem | Ya | Tidak | Tidak | Tidak |
-| Melihat seluruh program | Ya | Ya | Sesuai kebutuhan | Tidak |
-| Membuat program | Ya | Ya | Tidak | Ya |
-| Mengajukan program | Sesuai permission | Ya | Tidak | Ya |
-| Menyetujui program | Sesuai permission | Ya | Tidak | Tidak |
-| Meminta revisi program | Sesuai permission | Ya | Tidak | Tidak |
-| Menolak program | Sesuai permission | Ya | Tidak | Tidak |
-| Memeriksa anggaran | Sesuai permission | Ya | Ya | Program sendiri |
-| Mencatat realisasi | Sesuai permission | Tidak | Ya | Tidak |
-| Mengubah progres | Sesuai permission | Monitoring | Tidak | Program sendiri |
-| Mengisi evaluasi | Sesuai permission | Monitoring | Tidak | Program sendiri |
-| Melihat audit log | Ya | Sesuai permission | Sesuai permission | Tidak |
+| Fitur                         | Admin             | Keimaman          | Keuangan          | User Divisi     |
+| ----------------------------- | ----------------- | ----------------- | ----------------- | --------------- |
+| Manajemen pengguna dan sistem | Ya                | Tidak             | Tidak             | Tidak           |
+| Melihat seluruh program       | Ya                | Ya                | Sesuai kebutuhan  | Tidak           |
+| Membuat program               | Ya                | Ya                | Tidak             | Ya              |
+| Mengajukan program            | Sesuai permission | Ya                | Tidak             | Ya              |
+| Menyetujui program            | Sesuai permission | Ya                | Tidak             | Tidak           |
+| Meminta revisi program        | Sesuai permission | Ya                | Tidak             | Tidak           |
+| Menolak program               | Sesuai permission | Ya                | Tidak             | Tidak           |
+| Memeriksa anggaran            | Sesuai permission | Ya                | Ya                | Program sendiri |
+| Mencatat realisasi            | Sesuai permission | Tidak             | Ya                | Tidak           |
+| Mengubah progres              | Sesuai permission | Monitoring        | Tidak             | Program sendiri |
+| Mengisi evaluasi              | Sesuai permission | Monitoring        | Tidak             | Program sendiri |
+| Melihat audit log             | Ya                | Sesuai permission | Sesuai permission | Tidak           |
 
 ## 3.3 Ketentuan Otorisasi
 
@@ -223,23 +224,23 @@ Ketentuan:
 
 # 4. Modul Utama Aplikasi
 
-| Modul | Endpoint API Utama | Halaman UI |
-|---|---|---|
-| Authentication | `/api/v1/auth/*` | Login, Profile |
-| User Management | `/api/v1/users/*` | Admin / Users |
-| Division Management | `/api/v1/divisions/*` | Admin / Divisions |
-| Work Year Management | `/api/v1/work-years/*` | Admin / Work Years |
-| Dashboard | `/api/v1/dashboard/*` | Dashboard |
-| Program Management | `/api/v1/programs/*` | Programs |
-| Program Approval | `/api/v1/approvals/*` | Approvals |
-| Budget Management | `/api/v1/budgets/*` | Budgets |
-| Budget Revision | `/api/v1/budget-revisions/*` | Budget Revisions |
-| Finance Review | `/api/v1/finance/reviews/*` | Finance / Reviews |
+| Modul                | Endpoint API Utama               | Halaman UI            |
+| -------------------- | -------------------------------- | --------------------- |
+| Authentication       | `/api/v1/auth/*`                 | Login, Profile        |
+| User Management      | `/api/v1/users/*`                | Admin / Users         |
+| Division Management  | `/api/v1/divisions/*`            | Admin / Divisions     |
+| Work Year Management | `/api/v1/work-years/*`           | Admin / Work Years    |
+| Dashboard            | `/api/v1/dashboard/*`            | Dashboard             |
+| Program Management   | `/api/v1/programs/*`             | Programs              |
+| Program Approval     | `/api/v1/approvals/*`            | Approvals             |
+| Budget Management    | `/api/v1/budgets/*`              | Budgets               |
+| Budget Revision      | `/api/v1/budget-revisions/*`     | Budget Revisions      |
+| Finance Review       | `/api/v1/finance/reviews/*`      | Finance / Reviews     |
 | Finance Transactions | `/api/v1/finance/transactions/*` | Finance / Realization |
-| Program Monitoring | `/api/v1/monitoring/*` | Monitoring |
-| Program Evaluation | `/api/v1/evaluations/*` | Evaluations |
-| Reports | `/api/v1/reports/*` | Reports |
-| Audit Log | `/api/v1/audit-logs/*` | Admin / Audit Logs |
+| Program Monitoring   | `/api/v1/monitoring/*`           | Monitoring            |
+| Program Evaluation   | `/api/v1/evaluations/*`          | Evaluations           |
+| Reports              | `/api/v1/reports/*`              | Reports               |
+| Audit Log            | `/api/v1/audit-logs/*`           | Admin / Audit Logs    |
 
 Endpoint API harus menggunakan konvensi RESTful yang konsisten.
 
@@ -276,7 +277,7 @@ Dashboard menampilkan informasi ringkas berdasarkan role dan permission pengguna
 
 ### Dashboard Admin
 
-- Total program kerja.
+- Total program amal solih.
 - Breakdown program berdasarkan status.
 - Total anggaran diajukan.
 - Total anggaran disetujui.
@@ -308,7 +309,7 @@ Dashboard menampilkan informasi ringkas berdasarkan role dan permission pengguna
 
 ### Dashboard User Divisi
 
-- Program kerja divisi berdasarkan status.
+- Program amal solih divisi berdasarkan status.
 - Program yang sedang berjalan.
 - Program yang menunggu persetujuan.
 - Program yang diminta revisi.
@@ -317,7 +318,7 @@ Dashboard menampilkan informasi ringkas berdasarkan role dan permission pengguna
 - Ringkasan progres pelaksanaan.
 - Program yang belum dievaluasi.
 
-Dashboard harus menampilkan data berdasarkan tahun kerja aktif dan menyediakan pemilihan tahun kerja jika diperlukan.
+Dashboard harus menampilkan data berdasarkan tahun amal solih aktif dan menyediakan pemilihan tahun amal solih jika diperlukan.
 
 ## 4.3 Program Management
 
@@ -359,7 +360,7 @@ Setiap program memiliki data berikut:
 - Mengelola PIC dan anggota.
 - Mengelola divisi pendukung.
 - Mengelola lampiran.
-- Melakukan filter berdasarkan divisi, tahun kerja, status, dan pencarian teks.
+- Melakukan filter berdasarkan divisi, tahun amal solih, status, dan pencarian teks.
 - Mengarsipkan program.
 
 Program berstatus Diajukan tidak dapat diedit secara langsung.
@@ -556,7 +557,7 @@ Evaluasi dilakukan setelah program berstatus Selesai.
 
 Sistem menyediakan laporan terpusat berdasarkan:
 
-- Tahun kerja.
+- Tahun amal solih.
 - Divisi.
 - Status program.
 - Program tertentu.
@@ -565,7 +566,7 @@ Sistem menyediakan laporan terpusat berdasarkan:
 
 ### Jenis Laporan
 
-1. Laporan Program Kerja.
+1. Laporan Program amal solih.
 2. Laporan Anggaran.
 3. Laporan Realisasi Pengeluaran.
 4. Laporan Evaluasi Program.
@@ -627,7 +628,7 @@ Audit log bersifat append-only dan tidak dapat diubah atau dihapus melalui aplik
 
 ## 5.1 Pengajuan dan Pelaksanaan Program
 
-1. User Divisi membuat program kerja.
+1. User Divisi membuat program amal solih.
 2. User mengisi informasi program dan rincian anggaran.
 3. Program disimpan sebagai Draft.
 4. User mengajukan program.
@@ -641,7 +642,7 @@ Audit log bersifat append-only dan tidak dapat diubah atau dihapus melalui aplik
 12. Keuangan mencatat realisasi pengeluaran.
 13. Divisi menyelesaikan program.
 14. Divisi mengisi evaluasi.
-15. Program masuk ke arsip dan laporan tahun kerja.
+15. Program masuk ke arsip dan laporan tahun amal solih.
 
 ## 5.2 Revisi Anggaran
 
@@ -661,58 +662,58 @@ Audit log bersifat append-only dan tidak dapat diubah atau dihapus melalui aplik
 3. Data realisasi anggaran ditampilkan otomatis.
 4. Divisi menyelesaikan evaluasi.
 5. Keimaman dan Keuangan dapat melihat hasil evaluasi sesuai permission.
-6. Evaluasi tersimpan sebagai referensi tahun kerja berikutnya.
+6. Evaluasi tersimpan sebagai referensi tahun amal solih berikutnya.
 
 ---
 
 # 6. Aturan Bisnis (Business Rules)
 
-| ID | Aturan |
-|---|---|
-| BR-01 | Setiap program wajib memiliki satu divisi penanggung jawab utama. |
-| BR-02 | Divisi pendukung dapat dicatat tanpa menjadi pemilik program. |
-| BR-03 | Setiap program wajib memiliki satu PIC utama. |
-| BR-04 | Setiap program dapat memiliki beberapa anggota pelaksana. |
-| BR-05 | Program wajib melalui persetujuan Keimaman sebelum dilaksanakan. |
+| ID    | Aturan                                                                     |
+| ----- | -------------------------------------------------------------------------- |
+| BR-01 | Setiap program wajib memiliki satu divisi penanggung jawab utama.          |
+| BR-02 | Divisi pendukung dapat dicatat tanpa menjadi pemilik program.              |
+| BR-03 | Setiap program wajib memiliki satu PIC utama.                              |
+| BR-04 | Setiap program dapat memiliki beberapa anggota pelaksana.                  |
+| BR-05 | Program wajib melalui persetujuan Keimaman sebelum dilaksanakan.           |
 | BR-06 | Pengaju program dari Keimaman tidak boleh menyetujui pengajuannya sendiri. |
-| BR-07 | Keuangan tidak memiliki kewenangan menyetujui atau menolak program. |
-| BR-08 | Keuangan melakukan pemeriksaan anggaran setelah persetujuan Keimaman. |
-| BR-09 | Setiap program wajib memiliki rincian anggaran per kebutuhan. |
-| BR-10 | Total anggaran dihitung otomatis dari seluruh komponen. |
-| BR-11 | Revisi anggaran wajib mendapatkan persetujuan Keimaman. |
-| BR-12 | Anggaran lama tetap berlaku selama revisi belum disetujui. |
-| BR-13 | Seluruh perubahan anggaran harus memiliki riwayat. |
-| BR-14 | Realisasi pengeluaran dicatat oleh Keuangan. |
-| BR-15 | Progres program diperbarui oleh divisi penanggung jawab. |
-| BR-16 | Evaluasi wajib diisi setelah program selesai. |
-| BR-17 | Keimaman dapat melihat seluruh program dan evaluasinya. |
-| BR-18 | Setiap aktivitas penting dicatat dalam audit log. |
-| BR-19 | Hak akses wajib divalidasi di backend. |
-| BR-20 | Setiap program terkait dengan satu tahun kerja. |
+| BR-07 | Keuangan tidak memiliki kewenangan menyetujui atau menolak program.        |
+| BR-08 | Keuangan melakukan pemeriksaan anggaran setelah persetujuan Keimaman.      |
+| BR-09 | Setiap program wajib memiliki rincian anggaran per kebutuhan.              |
+| BR-10 | Total anggaran dihitung otomatis dari seluruh komponen.                    |
+| BR-11 | Revisi anggaran wajib mendapatkan persetujuan Keimaman.                    |
+| BR-12 | Anggaran lama tetap berlaku selama revisi belum disetujui.                 |
+| BR-13 | Seluruh perubahan anggaran harus memiliki riwayat.                         |
+| BR-14 | Realisasi pengeluaran dicatat oleh Keuangan.                               |
+| BR-15 | Progres program diperbarui oleh divisi penanggung jawab.                   |
+| BR-16 | Evaluasi wajib diisi setelah program selesai.                              |
+| BR-17 | Keimaman dapat melihat seluruh program dan evaluasinya.                    |
+| BR-18 | Setiap aktivitas penting dicatat dalam audit log.                          |
+| BR-19 | Hak akses wajib divalidasi di backend.                                     |
+| BR-20 | Setiap program terkait dengan satu tahun amal solih.                       |
 
 Seluruh Business Rules wajib diterapkan pada backend Golang, diuji melalui unit/integration test, dan didukung oleh validasi database jika memungkinkan.
 
 ---
 
-# 7. Periode Tahun Kerja
+# 7. Periode Tahun amal solih
 
-Progshol menggunakan periode tahun kerja berdasarkan tahun kalender, yaitu Januari hingga Desember.
+Progshol menggunakan periode tahun amal solih berdasarkan tahun kalender, yaitu Januari hingga Desember.
 
 ### Fitur
 
-- Admin dapat membuat tahun kerja baru.
-- Admin dapat menetapkan tahun kerja aktif.
-- Admin dapat melihat arsip tahun kerja sebelumnya.
-- Pengguna dapat memfilter program berdasarkan tahun kerja.
-- Laporan dapat dibuat berdasarkan tahun kerja tertentu.
+- Admin dapat membuat tahun amal solih baru.
+- Admin dapat menetapkan tahun amal solih aktif.
+- Admin dapat melihat arsip tahun amal solih sebelumnya.
+- Pengguna dapat memfilter program berdasarkan tahun amal solih.
+- Laporan dapat dibuat berdasarkan tahun amal solih tertentu.
 
 ### Ketentuan
 
-- Setiap program wajib terhubung dengan satu tahun kerja.
-- Program tahun kerja sebelumnya tetap tersimpan.
-- Tahun kerja yang telah diarsipkan bersifat read-only secara default.
+- Setiap program wajib terhubung dengan satu tahun amal solih.
+- Program tahun amal solih sebelumnya tetap tersimpan.
+- Tahun amal solih yang telah diarsipkan bersifat read-only secara default.
 - Perubahan data historis hanya dapat dilakukan oleh pengguna dengan permission khusus.
-- Pergantian tahun kerja aktif tidak boleh menghapus atau mengubah data tahun sebelumnya.
+- Pergantian tahun amal solih aktif tidak boleh menghapus atau mengubah data tahun sebelumnya.
 
 ---
 
@@ -723,13 +724,13 @@ Navigasi harus dirender secara dinamis berdasarkan role dan permission pengguna.
 ## Admin
 
 - Dashboard
-- Program Kerja
+- Program amal solih
 - Anggaran
 - Laporan
 - Panel Admin
   - Pengguna
   - Divisi
-  - Tahun Kerja
+  - Tahun amal solih
   - Audit Log
   - Pengaturan
 
@@ -754,7 +755,7 @@ Navigasi harus dirender secara dinamis berdasarkan role dan permission pengguna.
 ## User Divisi
 
 - Dashboard
-- Program Kerja Saya
+- Program amal solih Saya
 - Pengajuan Program
 - Monitoring Program
 - Evaluasi Program
@@ -769,29 +770,29 @@ Menu yang tidak diizinkan tidak boleh ditampilkan kepada pengguna, tetapi perlin
 
 ## 9.1 Stack Teknologi
 
-| Lapisan | Teknologi | Catatan Implementasi |
-|---|---|---|
-| Frontend Framework | React + TypeScript + TanStack Start | SSR, type-safe routing, dan modern full-stack React framework. |
-| Routing | TanStack Router | File-based routing dan route validation. |
-| Data Fetching | TanStack Query | Pengelolaan server state, caching, dan invalidation. |
-| Styling | Tailwind CSS | Utility-first styling dan responsive layout. |
-| UI Components | Aceternity UI | Komponen modern, interaktif, dan animasi yang digunakan secara selektif. |
-| Backend API | Golang + Gin | REST API dengan struktur modular. |
-| ORM | GORM | Operasi database terstruktur. |
-| PostgreSQL Driver | pgx | Driver PostgreSQL untuk kebutuhan koneksi dan operasi database. |
-| Validation | go-playground/validator | Validasi request dan business input. |
-| Migration | golang-migrate | Pengelolaan schema database secara versioned. |
-| Database | PostgreSQL | Managed PostgreSQL dengan foreign keys, transactions, indexes, dan JSONB. |
-| File Storage | Vercel Blob / Cloudflare R2 | Penyimpanan lampiran dan dokumentasi dengan kontrol akses. |
-| Hosting Frontend | Vercel | Hosting frontend dan CI/CD integration. |
-| Backend Hosting | Runtime kompatibel Golang | Deployment API terpisah dengan koneksi aman ke PostgreSQL. |
-| Package Manager | Bun | Dependency management dan tooling frontend. |
-| Linter & Formatter | Biome | Formatting, linting, dan konsistensi TypeScript. |
-| Frontend Testing | Vitest | Unit test dan component test. |
-| E2E Testing | Playwright | Pengujian workflow dan RBAC lintas halaman. |
-| Backend Testing | Go testing + testify | Unit test, integration test, dan service testing. |
-| Version Control | Git + GitHub | Version control dan kolaborasi. |
-| CI/CD | GitHub Actions | Otomatisasi lint, test, dan quality checks. |
+| Lapisan            | Teknologi                           | Catatan Implementasi                                                      |
+| ------------------ | ----------------------------------- | ------------------------------------------------------------------------- |
+| Frontend Framework | React + TypeScript + TanStack Start | SSR, type-safe routing, dan modern full-stack React framework.            |
+| Routing            | TanStack Router                     | File-based routing dan route validation.                                  |
+| Data Fetching      | TanStack Query                      | Pengelolaan server state, caching, dan invalidation.                      |
+| Styling            | Tailwind CSS                        | Utility-first styling dan responsive layout.                              |
+| UI Components      | Aceternity UI                       | Komponen modern, interaktif, dan animasi yang digunakan secara selektif.  |
+| Backend API        | Golang + Gin                        | REST API dengan struktur modular.                                         |
+| ORM                | GORM                                | Operasi database terstruktur.                                             |
+| PostgreSQL Driver  | pgx                                 | Driver PostgreSQL untuk kebutuhan koneksi dan operasi database.           |
+| Validation         | go-playground/validator             | Validasi request dan business input.                                      |
+| Migration          | golang-migrate                      | Pengelolaan schema database secara versioned.                             |
+| Database           | PostgreSQL                          | Managed PostgreSQL dengan foreign keys, transactions, indexes, dan JSONB. |
+| File Storage       | Vercel Blob / Cloudflare R2         | Penyimpanan lampiran dan dokumentasi dengan kontrol akses.                |
+| Hosting Frontend   | Vercel                              | Hosting frontend dan CI/CD integration.                                   |
+| Backend Hosting    | Runtime kompatibel Golang           | Deployment API terpisah dengan koneksi aman ke PostgreSQL.                |
+| Package Manager    | Bun                                 | Dependency management dan tooling frontend.                               |
+| Linter & Formatter | Biome                               | Formatting, linting, dan konsistensi TypeScript.                          |
+| Frontend Testing   | Vitest                              | Unit test dan component test.                                             |
+| E2E Testing        | Playwright                          | Pengujian workflow dan RBAC lintas halaman.                               |
+| Backend Testing    | Go testing + testify                | Unit test, integration test, dan service testing.                         |
+| Version Control    | Git + GitHub                        | Version control dan kolaborasi.                                           |
+| CI/CD              | GitHub Actions                      | Otomatisasi lint, test, dan quality checks.                               |
 
 **Catatan arsitektur:** TanStack Start dan backend Golang merupakan dua aplikasi terpisah. Deployment API tidak boleh diasumsikan otomatis berjalan sebagai Vercel Serverless Function hanya karena frontend di-host di Vercel. Strategi deployment backend harus disesuaikan dengan runtime yang benar-benar mendukung Golang.
 
@@ -996,27 +997,27 @@ Database dirancang menggunakan relasi yang konsisten dengan foreign keys, NOT NU
 
 ## 10.1 Entitas Inti
 
-| Kelompok | Tabel | Fungsi |
-|---|---|---|
-| Identity | users | Data pengguna. |
-| RBAC | roles | Role pengguna. |
-| RBAC | permissions | Daftar permission. |
-| RBAC | role_permissions | Relasi role dan permission. |
-| Master Data | divisions | Data divisi. |
-| Master Data | work_years | Periode tahun kerja. |
-| Program Core | programs | Data utama program kerja. |
-| Program Core | program_supporting_divisions | Divisi pendukung program. |
-| Program Core | program_members | Anggota pelaksana program. |
-| Program Core | program_attachments | Lampiran program. |
-| Approval | program_approvals | Riwayat keputusan program. |
-| Budget | program_budgets | Anggaran aktif dan struktur anggaran program. |
-| Budget | budget_revisions | Riwayat pengajuan revisi anggaran. |
-| Budget | budget_revision_approvals | Keputusan revisi anggaran. |
-| Finance | budget_reviews | Pemeriksaan kelayakan anggaran. |
-| Finance | budget_transactions | Transaksi realisasi pengeluaran. |
-| Execution | program_progress | Riwayat monitoring dan progres. |
-| Evaluation | program_evaluations | Data evaluasi program. |
-| Audit | audit_logs | Riwayat aktivitas sistem. |
+| Kelompok     | Tabel                        | Fungsi                                        |
+| ------------ | ---------------------------- | --------------------------------------------- |
+| Identity     | users                        | Data pengguna.                                |
+| RBAC         | roles                        | Role pengguna.                                |
+| RBAC         | permissions                  | Daftar permission.                            |
+| RBAC         | role_permissions             | Relasi role dan permission.                   |
+| Master Data  | divisions                    | Data divisi.                                  |
+| Master Data  | work_years                   | Periode tahun amal solih.                     |
+| Program Core | programs                     | Data utama program amal solih.                |
+| Program Core | program_supporting_divisions | Divisi pendukung program.                     |
+| Program Core | program_members              | Anggota pelaksana program.                    |
+| Program Core | program_attachments          | Lampiran program.                             |
+| Approval     | program_approvals            | Riwayat keputusan program.                    |
+| Budget       | program_budgets              | Anggaran aktif dan struktur anggaran program. |
+| Budget       | budget_revisions             | Riwayat pengajuan revisi anggaran.            |
+| Budget       | budget_revision_approvals    | Keputusan revisi anggaran.                    |
+| Finance      | budget_reviews               | Pemeriksaan kelayakan anggaran.               |
+| Finance      | budget_transactions          | Transaksi realisasi pengeluaran.              |
+| Execution    | program_progress             | Riwayat monitoring dan progres.               |
+| Evaluation   | program_evaluations          | Data evaluasi program.                        |
+| Audit        | audit_logs                   | Riwayat aktivitas sistem.                     |
 
 ## 10.2 Ketentuan Database
 
@@ -1027,8 +1028,8 @@ Database dirancang menggunakan relasi yang konsisten dengan foreign keys, NOT NU
 - Status menggunakan ENUM atau CHECK constraint sesuai kebutuhan.
 - Nominal uang menggunakan BIGINT atau NUMERIC.
 - `progress_percent` memiliki CHECK constraint 0–100.
-- Tahun kerja memiliki constraint untuk mencegah duplikasi tahun.
-- Tahun kerja aktif menggunakan mekanisme constraint atau transaksi yang memastikan hanya satu tahun kerja aktif.
+- Tahun amal solih memiliki constraint untuk mencegah duplikasi tahun.
+- Tahun amal solih aktif menggunakan mekanisme constraint atau transaksi yang memastikan hanya satu tahun amal solih aktif.
 - Index komposit diterapkan pada query yang sering digunakan.
 - Audit log menggunakan JSONB.
 - Tabel historis tidak dihapus ketika status program berubah.
@@ -1043,11 +1044,11 @@ Schema final harus mempertimbangkan relasi revisi anggaran, status aktif anggara
 
 ## 11.1 Static Analysis
 
-| Tool | Cakupan |
-|---|---|
-| Biome | Formatting dan linting TypeScript. |
-| TypeScript Compiler | Type checking frontend. |
-| golangci-lint | Static analysis dan kualitas kode Go. |
+| Tool                | Cakupan                               |
+| ------------------- | ------------------------------------- |
+| Biome               | Formatting dan linting TypeScript.    |
+| TypeScript Compiler | Type checking frontend.               |
+| golangci-lint       | Static analysis dan kualitas kode Go. |
 
 ## 11.2 Backend Unit & Integration Test
 
@@ -1075,7 +1076,7 @@ Menggunakan Vitest.
 
 Cakupan:
 
-- Form program kerja.
+- Form program amal solih.
 - Form anggaran.
 - Form revisi anggaran.
 - Form evaluasi.
@@ -1113,20 +1114,20 @@ Cakupan:
 
 Pengembangan dilakukan secara bertahap untuk memastikan fondasi sistem stabil sebelum fitur bisnis kompleks diimplementasikan.
 
-| Tahap | Fokus | Deliverable |
-|---|---|---|
-| Stage 1 | Setup Monorepo dan Tooling | Bun, TanStack Start, React, TypeScript, Tailwind, Aceternity UI, Gin, PostgreSQL, Biome, Vitest, Playwright, Go tooling, dan GitHub Actions. |
-| Stage 2 | Database Foundation | Schema PostgreSQL, migrasi golang-migrate, constraints, indexes, dan seeder data awal. |
-| Stage 3 | Backend Core & Auth | Configuration, database connection, middleware, authentication, RBAC, CRUD Users, Divisions, Work Years, dan testing. |
-| Stage 4 | Frontend Shell & Admin Panel | Layout responsif, login, dashboard shell, navigasi dinamis, dan halaman Admin. |
-| Stage 5 | Program Management | CRUD program, draft, pengajuan, filter, detail program, lampiran, dan penguncian status Diajukan. |
-| Stage 6 | Approval Workflow | Approval Keimaman, Setuju/Revisi/Tolak, riwayat keputusan, dan self-approval prevention. |
-| Stage 7 | Budget Management & Revision | Rincian anggaran, perhitungan otomatis, revisi anggaran, histori, dan aktivasi anggaran baru. |
-| Stage 8 | Finance Review & Realization | Pemeriksaan Keuangan, pencatatan transaksi realisasi, perhitungan sisa anggaran, dan laporan keuangan dasar. |
-| Stage 9 | Monitoring & Evaluation | Progres program, kendala, dokumentasi, penyelesaian program, dan evaluasi. |
-| Stage 10 | Dashboard, Reports & Audit | Dashboard per role, laporan, ekspor Excel/PDF, dan viewer audit log. |
-| Stage 11 | E2E Testing & Security | Vitest, Go integration tests, Playwright E2E, RBAC audit, dan security checks. |
-| Stage 12 | Deployment & Go-Live | Konfigurasi production, managed PostgreSQL, file storage, CI/CD, migrasi data, dan UAT organisasi. |
+| Tahap    | Fokus                        | Deliverable                                                                                                                                  |
+| -------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| Stage 1  | Setup Monorepo dan Tooling   | Bun, TanStack Start, React, TypeScript, Tailwind, Aceternity UI, Gin, PostgreSQL, Biome, Vitest, Playwright, Go tooling, dan GitHub Actions. |
+| Stage 2  | Database Foundation          | Schema PostgreSQL, migrasi golang-migrate, constraints, indexes, dan seeder data awal.                                                       |
+| Stage 3  | Backend Core & Auth          | Configuration, database connection, middleware, authentication, RBAC, CRUD Users, Divisions, Work Years, dan testing.                        |
+| Stage 4  | Frontend Shell & Admin Panel | Layout responsif, login, dashboard shell, navigasi dinamis, dan halaman Admin.                                                               |
+| Stage 5  | Program Management           | CRUD program, draft, pengajuan, filter, detail program, lampiran, dan penguncian status Diajukan.                                            |
+| Stage 6  | Approval Workflow            | Approval Keimaman, Setuju/Revisi/Tolak, riwayat keputusan, dan self-approval prevention.                                                     |
+| Stage 7  | Budget Management & Revision | Rincian anggaran, perhitungan otomatis, revisi anggaran, histori, dan aktivasi anggaran baru.                                                |
+| Stage 8  | Finance Review & Realization | Pemeriksaan Keuangan, pencatatan transaksi realisasi, perhitungan sisa anggaran, dan laporan keuangan dasar.                                 |
+| Stage 9  | Monitoring & Evaluation      | Progres program, kendala, dokumentasi, penyelesaian program, dan evaluasi.                                                                   |
+| Stage 10 | Dashboard, Reports & Audit   | Dashboard per role, laporan, ekspor Excel/PDF, dan viewer audit log.                                                                         |
+| Stage 11 | E2E Testing & Security       | Vitest, Go integration tests, Playwright E2E, RBAC audit, dan security checks.                                                               |
+| Stage 12 | Deployment & Go-Live         | Konfigurasi production, managed PostgreSQL, file storage, CI/CD, migrasi data, dan UAT organisasi.                                           |
 
 Setiap stage harus memiliki acceptance criteria tersendiri dan tidak boleh dianggap selesai hanya karena UI sudah dibuat.
 
@@ -1189,13 +1190,13 @@ Aplikasi dinyatakan siap rilis apabila seluruh kriteria berikut terpenuhi.
 
 Progshol dianggap berhasil apabila:
 
-1. Seluruh program kerja tahunan organisasi terkelola dalam satu platform.
+1. Seluruh program amal solih tahunan organisasi terkelola dalam satu platform.
 2. Pengajuan dan persetujuan program terdokumentasi secara terstruktur.
 3. Keimaman dapat memantau seluruh program dan status pelaksanaannya.
 4. Keuangan dapat memantau anggaran, realisasi, dan sisa dana secara akurat.
 5. Seluruh revisi anggaran memiliki histori yang dapat ditelusuri.
 6. Evaluasi program tersimpan sebagai bahan perencanaan tahun berikutnya.
-7. Laporan program kerja dan anggaran dapat dihasilkan tanpa rekapitulasi manual berulang.
+7. Laporan program amal solih dan anggaran dapat dihasilkan tanpa rekapitulasi manual berulang.
 8. Seluruh aktivitas penting dapat ditelusuri melalui audit log.
 9. Aplikasi berjalan stabil dan responsif pada desktop maupun perangkat mobile.
 10. Sistem dapat dikembangkan lebih lanjut tanpa perubahan besar pada fondasi arsitektur.

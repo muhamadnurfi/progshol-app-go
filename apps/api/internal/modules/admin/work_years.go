@@ -17,7 +17,7 @@ type createWorkYearRequest struct {
 func (h *Handler) ListWorkYears(c *gin.Context) {
 	var years []models.WorkYear
 	if err := h.db.Order("year DESC").Find(&years).Error; err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data tahun kerja"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data tahun amal solih"})
 		return
 	}
 	c.JSON(http.StatusOK, gin.H{"data": years})
@@ -36,12 +36,12 @@ func (h *Handler) CreateWorkYear(c *gin.Context) {
 	}
 
 	if err := h.db.Create(&wy).Error; err != nil {
-		c.JSON(http.StatusConflict, gin.H{"error": "Tahun kerja sudah terdaftar"})
+		c.JSON(http.StatusConflict, gin.H{"error": "Tahun amal solih sudah terdaftar"})
 		return
 	}
 
 	audit.Record(h.db, c, "work_year.created", "work_year", wy.ID, nil, wy)
-	c.JSON(http.StatusCreated, gin.H{"message": "Tahun kerja berhasil ditambahkan", "data": wy})
+	c.JSON(http.StatusCreated, gin.H{"message": "Tahun amal solih berhasil ditambahkan", "data": wy})
 }
 
 func (h *Handler) ActivateWorkYear(c *gin.Context) {
@@ -49,15 +49,15 @@ func (h *Handler) ActivateWorkYear(c *gin.Context) {
 	var target models.WorkYear
 	if err := h.db.First(&target, "id = ?", id).Error; err != nil {
 		if errors.Is(err, gorm.ErrRecordNotFound) {
-			c.JSON(http.StatusNotFound, gin.H{"error": "Tahun kerja tidak ditemukan"})
+			c.JSON(http.StatusNotFound, gin.H{"error": "Tahun amal solih tidak ditemukan"})
 			return
 		}
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data tahun kerja"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengambil data tahun amal solih"})
 		return
 	}
 
 	if target.IsActive {
-		c.JSON(http.StatusOK, gin.H{"message": "Tahun kerja sudah berstatus aktif", "data": target})
+		c.JSON(http.StatusOK, gin.H{"message": "Tahun amal solih sudah berstatus aktif", "data": target})
 		return
 	}
 
@@ -72,11 +72,11 @@ func (h *Handler) ActivateWorkYear(c *gin.Context) {
 		return nil
 	})
 	if err != nil {
-		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengaktifkan tahun kerja"})
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal mengaktifkan tahun amal solih"})
 		return
 	}
 
 	target.IsActive = true
 	audit.Record(h.db, c, "work_year.activated", "work_year", target.ID, before, target)
-	c.JSON(http.StatusOK, gin.H{"message": "Tahun kerja aktif berhasil diganti", "data": target})
+	c.JSON(http.StatusOK, gin.H{"message": "Tahun amal solih aktif berhasil diganti", "data": target})
 }
