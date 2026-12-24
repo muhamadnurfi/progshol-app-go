@@ -11,7 +11,9 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/database"
 	"github.com/muhamadnurfi/progshol-app/api/internal/middleware"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/admin"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/approvals"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/auth"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/finance"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/programs"
 )
 
@@ -37,6 +39,8 @@ func main() {
 	authHandler := auth.NewHandler(db, cfg)
 	adminHandler := admin.NewHandler(db)
 	programHandler := programs.NewHandler(db)
+	approvalHandler := approvals.NewHandler(db)
+	financeHandler := finance.NewHandler(db)
 
 	api := r.Group("/api/v1")
 	{
@@ -96,6 +100,26 @@ func main() {
 			programsGroup.PUT("/:id", middleware.RequireRoles("admin", "divisi"), programHandler.UpdateProgram)
 			programsGroup.DELETE("/:id", middleware.RequireRoles("admin", "divisi"), programHandler.DeleteProgram)
 			programsGroup.PATCH("/:id/submit", middleware.RequireRoles("admin", "divisi"), programHandler.SubmitProgram)
+
+			programsGroup.GET("/:id/approvals", approvalHandler.ListProgramApprovals)
+			programsGroup.POST("/:id/approvals", middleware.RequireRoles("keimaman", "admin"), approvalHandler.DecideProgram)
+
+			programsGroup.GET("/:id/budget-reviews", financeHandler.ListProgramReviews)
+			programsGroup.POST("/:id/budget-reviews", middleware.RequireRoles("keuangan", "admin"), financeHandler.CreateBudgetReview)
+		}
+
+		approvalsGroup := api.Group("/approvals")
+		approvalsGroup.Use(middleware.RequireAuth(cfg.JWTSecret), middleware.RequireRoles("keimaman", "admin"))
+		{
+			approvalsGroup.GET("/pending", approvalHandler.ListPendingPrograms)
+			approvalsGroup.GET("/history", approvalHandler.ListApprovalHistory)
+		}
+
+		financeGroup := api.Group("/finance")
+		financeGroup.Use(middleware.RequireAuth(cfg.JWTSecret), middleware.RequireRoles("keuangan", "admin"))
+		{
+			financeGroup.GET("/reviews/queue", financeHandler.ListReviewQueue)
+			financeGroup.GET("/reviews", financeHandler.ListAllReviews)
 		}
 	}
 
