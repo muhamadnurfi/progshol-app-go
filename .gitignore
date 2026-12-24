@@ -1,0 +1,23 @@
+# Environment variables
+.env
+.env.*
+!.env.example
+
+# Dependencies & Build Frontend
+node_modules/
+dist/
+.output/
+.vinxi/
+.vercel/
+.tanstack/
+
+# Build & Testing Backend (Go)
+*.exe
+*.out
+*.test
+tmp/
+cookies.txt
+
+# OS & Editor
+.DS_Store
+Thumbs.db

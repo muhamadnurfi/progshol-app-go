@@ -1,0 +1,68 @@
+package main
+
+import (
+	"log"
+	"net/http"
+	"time"
+
+	"github.com/gin-contrib/cors"
+	"github.com/gin-gonic/gin"
+	"github.com/muhamadnurfi/progshol-app/api/internal/config"
+	"github.com/muhamadnurfi/progshol-app/api/internal/database"
+	"github.com/muhamadnurfi/progshol-app/api/internal/middleware"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/auth"
+)
+
+func main() {
+	cfg := config.Load()
+	db := database.Connect(cfg.DatabaseURL, cfg.AppEnv)
+
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	r := gin.Default()
+
+	// CORS agar TanStack Start (localhost:3000) bisa akses API + cookie auth nantinya
+	r.Use(cors.New(cors.Config{
+		AllowOrigins:     []string{cfg.FrontendURL},
+		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
+		AllowCredentials: true,
+		MaxAge:           12 * time.Hour,
+	}))
+
+	authHandler := auth.NewHandler(db, cfg)
+
+	api := r.Group("/api/v1")
+	{
+		api.GET("/health", func(c *gin.Context) {
+			sqlDB, err := db.DB()
+			if err != nil || sqlDB.Ping() != nil {
+				c.JSON(http.StatusServiceUnavailable, gin.H{
+					"status":   "error",
+					"database": "disconnected",
+				})
+				return
+			}
+
+			c.JSON(http.StatusOK, gin.H{
+				"status":   "ok",
+				"env":      cfg.AppEnv,
+				"database": "connected",
+			})
+		})
+
+		authGroup := api.Group("/auth")
+		{
+			authGroup.POST("/login", authHandler.Login)
+			authGroup.POST("/logout", authHandler.Logout)
+			authGroup.GET("/me", middleware.RequireAuth(cfg.JWTSecret), authHandler.Me)
+		}
+	}
+
+	log.Printf("Server API berjalan di http://localhost:%s", cfg.Port)
+	if err := r.Run(":" + cfg.Port); err != nil {
+		log.Fatalf("Gagal menjalankan server: %v", err)
+	}
+}
