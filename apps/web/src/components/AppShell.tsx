@@ -1,7 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate } from "@tanstack/react-router";
-import { type ReactNode, useEffect } from "react";
+import { useNavigate } from "@tanstack/react-router";
+import { LayoutDashboard, LogOut, ShieldCheck, Sparkles } from "lucide-react";
+import { motion } from "motion/react";
+import { type ReactNode, useEffect, useState } from "react";
 import { type AuthUser, authApi, type Role } from "../lib/api";
+import {
+  Sidebar,
+  SidebarBody,
+  SidebarLink,
+  type SidebarNavItem,
+} from "./ui/sidebar";
 
 interface AppShellProps {
   title: string;
@@ -18,6 +26,7 @@ export function AppShell({
 }: AppShellProps) {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["auth", "me"],
@@ -52,56 +61,106 @@ export function AppShell({
 
   const isAuthorized = !allowedRoles || allowedRoles.includes(user.role.code);
 
+  const navItems: SidebarNavItem[] = [
+    {
+      label: "Dashboard",
+      to: "/dashboard",
+      icon: <LayoutDashboard className="h-5 w-5" />,
+    },
+    ...(user.role.code === "admin"
+      ? [
+          {
+            label: "Master Data Admin",
+            to: "/admin" as const,
+            icon: <ShieldCheck className="h-5 w-5" />,
+          },
+        ]
+      : []),
+  ];
+
   return (
-    <div className="flex min-h-screen bg-slate-50 text-slate-900">
-      <aside className="flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white">
-        <div className="border-b border-slate-200 px-5 py-4">
-          <p className="text-lg font-bold tracking-tight text-slate-900">
-            Progshol
-          </p>
-          <p className="text-xs text-slate-500">Program Amal Solih Tahunan</p>
-        </div>
+    <div className="flex min-h-screen flex-col bg-slate-50 text-slate-900 md:flex-row">
+      <Sidebar open={sidebarOpen} setOpen={setSidebarOpen}>
+        <SidebarBody className="justify-between gap-6">
+          <div className="flex flex-1 flex-col overflow-x-hidden overflow-y-auto">
+            <div className="mb-6 flex items-center gap-3 px-2 py-1">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-900 text-white">
+                <Sparkles className="h-4 w-4" />
+              </div>
+              <motion.div
+                animate={{
+                  display: sidebarOpen ? "block" : "none",
+                  opacity: sidebarOpen ? 1 : 0,
+                }}
+                transition={{ duration: 0.15 }}
+                className="overflow-hidden whitespace-nowrap"
+              >
+                <p className="text-sm font-bold leading-tight text-slate-900">
+                  Progshol
+                </p>
+                <p className="text-[11px] text-slate-500">
+                  Program Kerja Tahunan
+                </p>
+              </motion.div>
+            </div>
 
-        <nav className="flex-1 space-y-1 p-3">
-          <Link
-            to="/dashboard"
-            className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 [&.active]:bg-slate-900 [&.active]:text-white"
-          >
-            Dashboard
-          </Link>
+            <nav className="flex flex-col gap-1">
+              {navItems.map((item) => (
+                <SidebarLink key={item.label} link={item} />
+              ))}
+            </nav>
+          </div>
 
-          {user.role.code === "admin" && (
-            <Link
-              to="/admin"
-              className="block rounded-lg px-3 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 [&.active]:bg-slate-900 [&.active]:text-white"
+          <div className="border-t border-slate-200 pt-3">
+            <div className="mb-2 flex items-center gap-3 px-2">
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-200 text-xs font-bold text-slate-700">
+                {user.name.slice(0, 2).toUpperCase()}
+              </div>
+              <motion.div
+                animate={{
+                  display: sidebarOpen ? "block" : "none",
+                  opacity: sidebarOpen ? 1 : 0,
+                }}
+                transition={{ duration: 0.15 }}
+                className="min-w-0 overflow-hidden"
+              >
+                <p className="truncate text-xs font-semibold text-slate-900">
+                  {user.name}
+                </p>
+                <p className="truncate text-[11px] text-slate-500">
+                  {user.role.name}
+                  {user.division ? ` • ${user.division.name}` : ""}
+                </p>
+              </motion.div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => logoutMutation.mutate()}
+              disabled={logoutMutation.isPending}
+              className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
             >
-              Master Data Admin
-            </Link>
-          )}
-        </nav>
+              <LogOut className="h-4 w-4 shrink-0" />
+              <motion.span
+                animate={{
+                  display: sidebarOpen ? "inline-block" : "none",
+                  opacity: sidebarOpen ? 1 : 0,
+                }}
+                transition={{ duration: 0.15 }}
+                className="whitespace-pre text-xs"
+              >
+                {logoutMutation.isPending ? "Keluar..." : "Keluar"}
+              </motion.span>
+            </button>
+          </div>
+        </SidebarBody>
+      </Sidebar>
 
-        <div className="border-t border-slate-200 p-4">
-          <p className="truncate text-sm font-semibold text-slate-900">
-            {user.name}
-          </p>
-          <p className="truncate text-xs text-slate-500">
-            {user.role.name}
-            {user.division ? ` • ${user.division.name}` : ""}
-          </p>
-          <button
-            type="button"
-            onClick={() => logoutMutation.mutate()}
-            disabled={logoutMutation.isPending}
-            className="mt-3 w-full rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
-          >
-            {logoutMutation.isPending ? "Keluar..." : "Keluar"}
-          </button>
-        </div>
-      </aside>
-
-      <main className="flex-1 overflow-auto p-6 lg:p-8">
+      <main className="h-screen flex-1 overflow-y-auto p-6 lg:p-8">
         <header className="mb-6">
-          <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+            {title}
+          </h1>
           {subtitle && (
             <p className="mt-1 text-sm text-slate-500">{subtitle}</p>
           )}

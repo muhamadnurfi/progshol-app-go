@@ -16,10 +16,10 @@ func main() {
 
 	// 1. Seed Roles
 	roles := []models.Role{
-		{Code: "admin", Name: "Admin", Description: "Pengelola penuh sistem, pengguna, divisi, dan tahun kerja"},
+		{Code: "admin", Name: "Admin", Description: "Pengelola penuh sistem, pengguna, divisi, dan tahun amal solih"},
 		{Code: "keimaman", Name: "Keimaman", Description: "Pengawas seluruh program dan pemberi persetujuan program/revisi anggaran"},
 		{Code: "keuangan", Name: "Keuangan", Description: "Pemeriksa kelayakan anggaran dan pencatat realisasi pengeluaran"},
-		{Code: "divisi", Name: "User Divisi", Description: "Pengaju dan pelaksana program kerja divisi"},
+		{Code: "divisi", Name: "User Divisi", Description: "Pengaju dan pelaksana program amal solih divisi"},
 	}
 	if err := db.Clauses(clause.OnConflict{Columns: []clause.Column{{Name: "code"}}, DoNothing: true}).Create(&roles).Error; err != nil {
 		log.Fatalf("Gagal seed roles: %v", err)
