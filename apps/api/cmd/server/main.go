@@ -14,6 +14,7 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/approvals"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/auth"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/budgetrevisions"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/dashboard"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/finance"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/monitoring"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/programs"
@@ -45,6 +46,7 @@ func main() {
 	financeHandler := finance.NewHandler(db)
 	budgetRevisionHandler := budgetrevisions.NewHandler(db)
 	monitoringHandler := monitoring.NewHandler(db)
+	dashboardHandler := dashboard.NewHandler(db)
 
 	api := r.Group("/api/v1")
 	{
@@ -163,6 +165,19 @@ func main() {
 			monitoringGroup.GET("/overview", monitoringHandler.ListMonitoringOverview)
 			monitoringGroup.GET("/evaluations", monitoringHandler.ListEvaluations)
 			monitoringGroup.DELETE("/progress/:progressId", middleware.RequireRoles("admin", "divisi"), monitoringHandler.DeleteProgress)
+		}
+
+		dashboardGroup := api.Group("/dashboard")
+		dashboardGroup.Use(middleware.RequireAuth(cfg.JWTSecret))
+		{
+			dashboardGroup.GET("/executive", dashboardHandler.GetExecutiveSummary)
+		}
+
+		auditGroup := api.Group("/audit-logs")
+		auditGroup.Use(middleware.RequireAuth(cfg.JWTSecret))
+		auditGroup.Use(middleware.RequireRoles("admin"))
+		{
+			auditGroup.GET("", dashboardHandler.ListAuditLogs)
 		}
 	}
 

@@ -3,6 +3,11 @@ const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:8080/api/v1";
 export type BudgetRevisionStatus = "pending" | "approved" | "rejected";
 export type BudgetRevisionDecision = "approved" | "rejected";
 export type EvaluationStatus = "not_evaluated" | "in_progress" | "completed";
+export type PriorityQueueType =
+  | "program_approval"
+  | "budget_revision"
+  | "program_evaluation"
+  | "program_revision";
 export interface Role {
   id: string;
   code: "admin" | "keimaman" | "keuangan" | "divisi";
@@ -450,6 +455,109 @@ export interface EvaluationUpsertPayload {
   obstacles?: string;
   improvement_suggestions?: string;
   documentation_url?: string;
+}
+
+export interface ExecutiveWorkYear {
+  id: string;
+  year: number;
+  is_active: boolean;
+}
+
+export interface ExecutiveKPIs {
+  total_programs: number;
+  active_programs: number;
+  completed_programs: number;
+  pending_approval_count: number;
+  revision_needed_count: number;
+  pending_revision_count: number;
+  pending_evaluation_count: number;
+  evaluated_count: number;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+  avg_progress_percent: number;
+}
+
+export interface StatusCountItem {
+  status: ProgramStatus;
+  count: number;
+}
+
+export interface DivisionSummaryItem {
+  division_id: string;
+  division_name: string;
+  program_count: number;
+  active_count: number;
+  completed_count: number;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+  avg_progress_percent: number;
+}
+
+export interface PriorityQueueItem {
+  type: PriorityQueueType;
+  entity_id: string;
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  division_name: string;
+  status_label: string;
+  amount: number;
+  updated_at: string;
+}
+
+export interface AuditLogEntry {
+  id: string;
+  user_id: string | null;
+  user?: AuthUser | null;
+  action: string;
+  entity_type: string;
+  entity_id: string | null;
+  before_data?: unknown;
+  after_data?: unknown;
+  ip_address: string;
+  user_agent: string;
+  created_at: string;
+}
+
+export interface ExecutiveDashboardData {
+  selected_work_year: ExecutiveWorkYear | null;
+  kpis: ExecutiveKPIs;
+  status_distribution: StatusCountItem[];
+  division_summaries: DivisionSummaryItem[];
+  priority_queue: PriorityQueueItem[];
+  recent_activities: AuditLogEntry[];
+}
+
+export interface DashboardFilters {
+  work_year_id?: string;
+  division_id?: string;
+}
+
+export interface AuditLogFilters {
+  page?: number;
+  limit?: number;
+  action?: string;
+  entity_type?: string;
+  user_id?: string;
+  start_date?: string;
+  end_date?: string;
+  search?: string;
+}
+
+export interface AuditLogListMeta {
+  page: number;
+  limit: number;
+  total: number;
+  total_pages: number;
+}
+
+export interface AuditLogFilterOptions {
+  actions: string[];
+  entity_types: string[];
 }
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -1006,4 +1114,36 @@ export const monitoringApi = {
         body: JSON.stringify(payload),
       },
     ),
+};
+
+export const dashboardApi = {
+  getExecutive: (filters: DashboardFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+    if (filters.division_id) params.set("division_id", filters.division_id);
+    const qs = params.toString();
+    return request<{ data: ExecutiveDashboardData }>(
+      `/dashboard/executive${qs ? `?${qs}` : ""}`,
+    );
+  },
+};
+
+export const auditLogsApi = {
+  list: (filters: AuditLogFilters = {}) => {
+    const params = new URLSearchParams();
+    if (filters.page) params.set("page", String(filters.page));
+    if (filters.limit) params.set("limit", String(filters.limit));
+    if (filters.action) params.set("action", filters.action);
+    if (filters.entity_type) params.set("entity_type", filters.entity_type);
+    if (filters.user_id) params.set("user_id", filters.user_id);
+    if (filters.start_date) params.set("start_date", filters.start_date);
+    if (filters.end_date) params.set("end_date", filters.end_date);
+    if (filters.search?.trim()) params.set("search", filters.search.trim());
+    const qs = params.toString();
+    return request<{
+      data: AuditLogEntry[];
+      meta: AuditLogListMeta;
+      filters: AuditLogFilterOptions;
+    }>(`/audit-logs${qs ? `?${qs}` : ""}`);
+  },
 };

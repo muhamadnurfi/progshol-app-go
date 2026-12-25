@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FileDiff,
   FileSearch,
+  History,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -75,7 +76,7 @@ export function AppShell({
   const navItems: SidebarNavItem[] = [
     {
       label: "Dashboard",
-      to: "/dashboard",
+      to: "/",
       icon: <LayoutDashboard className="h-5 w-5" />,
     },
     {
@@ -122,6 +123,11 @@ export function AppShell({
             label: "Master Data Admin",
             to: "/admin" as const,
             icon: <ShieldCheck className="h-5 w-5" />,
+          },
+          {
+            label: "Audit Trail",
+            to: "/audit-logs" as const,
+            icon: <History className="h-5 w-5" />,
           },
         ]
       : []),

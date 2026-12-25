@@ -32,6 +32,7 @@ import {
   programsApi,
 } from "../lib/api";
 import { cn, formatDateTimeID, formatRupiah } from "../lib/utils";
+import { ConfirmDialog } from "#/components/ui/confirm-dialog";
 
 export const Route = createFileRoute("/budget-revisions")({
   component: BudgetRevisionsPage,
@@ -72,6 +73,7 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
   const [decisionTarget, setDecisionTarget] = useState<BudgetRevision | null>(
     null,
   );
+  const [deleteTarget, setDeleteTarget] = useState<BudgetRevision | null>(null);
 
   // Filter antrean pending
   const [pendingSearch, setPendingSearch] = useState("");
@@ -223,13 +225,7 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
   }, [canViewPendingQueue, pendingItems, historyItems]);
 
   const confirmDelete = (rev: BudgetRevision) => {
-    if (
-      window.confirm(
-        `Hapus pengajuan Revisi #${rev.revision_number} untuk "${rev.program?.name ?? "program ini"}"?`,
-      )
-    ) {
-      deleteMutation.mutate(rev.id);
-    }
+    setDeleteTarget(rev);
   };
 
   return (
@@ -734,7 +730,7 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
                               <button
                                 type="button"
                                 disabled={deleteMutation.isPending}
-                                onClick={() => confirmDelete(rev)}
+                                onClick={() => setDeleteTarget(rev)}
                                 className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                               >
                                 <Trash2 className="h-3.5 w-3.5" />
@@ -806,6 +802,46 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        variant="danger"
+        title="Hapus Pengajuan Revisi Anggaran?"
+        description="Pengajuan revisi anggaran berikut akan dihapus dari antrean keputusan Keimaman."
+        details={
+          deleteTarget
+            ? [
+                {
+                  label: "Program",
+                  value: deleteTarget.program?.name ?? deleteTarget.program_id,
+                  highlight: true,
+                },
+                {
+                  label: "Nomor Revisi",
+                  value: `Revisi #${deleteTarget.revision_number}`,
+                },
+                {
+                  label: "Alasan",
+                  value: deleteTarget.reason,
+                },
+              ]
+            : undefined
+        }
+        warningText="Aksi ini tidak dapat dibatalkan. Anda perlu mengajukan revisi baru jika masih diperlukan."
+        confirmLabel="Ya, Hapus Revisi"
+        loadingLabel="Menghapus..."
+        isLoading={deleteMutation.isPending}
+        onCancel={() => {
+          if (!deleteMutation.isPending) setDeleteTarget(null);
+        }}
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteMutation.mutate(deleteTarget.id, {
+              onSettled: () => setDeleteTarget(null),
+            });
+          }
+        }}
+      />
     </div>
   );
 }

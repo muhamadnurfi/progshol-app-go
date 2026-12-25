@@ -29,7 +29,7 @@ function LoginPage() {
     mutationFn: authApi.login,
     onSuccess: (data) => {
       queryClient.setQueryData(["auth", "me"], { user: data.user });
-      navigate({ to: "/dashboard" });
+      navigate({ to: "/" });
     },
   });
 

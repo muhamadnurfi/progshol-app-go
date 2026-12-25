@@ -48,6 +48,7 @@ import {
 } from "../../../lib/utils";
 import { ProgramRealizationSection } from "../../../components/finance/ProgramRealizationSection";
 import { ProgramMonitoringSection } from "#/components/monitoring/ProgramMonitoringSection";
+import { ConfirmDialog } from "#/components/ui/confirm-dialog";
 
 export const Route = createFileRoute("/programs/$programId/")({
   component: ProgramDetailPage,
@@ -97,6 +98,9 @@ function ProgramDetailContent({
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [deleteRevisionTarget, setDeleteRevisionTarget] =
+    useState<BudgetRevision | null>(null);
 
   const { data, isLoading, isError, error } = useQuery({
     queryKey: ["programs", "detail", programId],
@@ -234,13 +238,7 @@ function ProgramDetailContent({
   });
 
   const confirmDeleteRevision = (rev: BudgetRevision) => {
-    if (
-      window.confirm(
-        `Hapus pengajuan Revisi #${rev.revision_number} yang masih menunggu keputusan?`,
-      )
-    ) {
-      deleteRevisionMutation.mutate(rev.id);
-    }
+    setDeleteRevisionTarget(rev);
   };
 
   return (
@@ -270,15 +268,7 @@ function ProgramDetailContent({
             <button
               type="button"
               disabled={deleteMutation.isPending}
-              onClick={() => {
-                if (
-                  window.confirm(
-                    `Hapus draft "${program.name}" secara permanen?`,
-                  )
-                ) {
-                  deleteMutation.mutate();
-                }
-              }}
+              onClick={() => setDeleteDialogOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-white px-3.5 py-2 text-sm font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
             >
               <Trash2 className="h-4 w-4" />
@@ -1150,6 +1140,64 @@ function ProgramDetailContent({
           }}
         />
       )}
+
+      <ConfirmDialog
+        open={deleteDialogOpen}
+        variant="danger"
+        title="Hapus / Arsipkan Program Amal Solih?"
+        description="Program Amal Solih ini akan dihapus atau dipindahkan ke arsip dari daftar aktif."
+        details={[
+          { label: "Kode", value: program.code },
+          { label: "Nama Program", value: program.name, highlight: true },
+        ]}
+        confirmLabel="Ya, Hapus"
+        loadingLabel="Menghapus..."
+        isLoading={deleteMutation.isPending}
+        onCancel={() => {
+          if (!deleteMutation.isPending) setDeleteDialogOpen(false);
+        }}
+        onConfirm={() => {
+          deleteMutation.mutate(undefined, {
+            onSettled: () => setDeleteDialogOpen(false),
+          });
+        }}
+      />
+
+      <ConfirmDialog
+        open={Boolean(deleteRevisionTarget)}
+        variant="danger"
+        title="Hapus Pengajuan Revisi Anggaran?"
+        description="Pengajuan revisi anggaran yang masih menunggu keputusan ini akan dihapus."
+        details={
+          deleteRevisionTarget
+            ? [
+                {
+                  label: "Nomor Revisi",
+                  value: `Revisi #${deleteRevisionTarget.revision_number}`,
+                  highlight: true,
+                },
+                {
+                  label: "Alasan",
+                  value: deleteRevisionTarget.reason,
+                },
+              ]
+            : undefined
+        }
+        warningText="Aksi ini tidak dapat dibatalkan. Anda perlu mengajukan revisi baru jika masih diperlukan."
+        confirmLabel="Ya, Hapus Revisi"
+        loadingLabel="Menghapus..."
+        isLoading={deleteRevisionMutation.isPending}
+        onCancel={() => {
+          if (!deleteRevisionMutation.isPending) setDeleteRevisionTarget(null);
+        }}
+        onConfirm={() => {
+          if (deleteRevisionTarget) {
+            deleteRevisionMutation.mutate(deleteRevisionTarget.id, {
+              onSettled: () => setDeleteRevisionTarget(null),
+            });
+          }
+        }}
+      />
     </div>
   );
 }

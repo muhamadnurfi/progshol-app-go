@@ -19,6 +19,7 @@ import {
 import { Input } from "../../components/ui/input";
 import { type AuthUser, type Program, programsApi } from "../../lib/api";
 import { formatDateID, formatRupiah } from "../../lib/utils";
+import { ConfirmDialog } from "#/components/ui/confirm-dialog";
 
 export const Route = createFileRoute("/programs/")({
   component: ProgramsListPage,
@@ -46,6 +47,7 @@ function ProgramsListContent({ user }: { user: AuthUser }) {
     type: "success" | "error";
     text: string;
   } | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<Program | null>(null);
 
   const canCreate = user.role.code === "admin" || user.role.code === "divisi";
 
@@ -357,15 +359,7 @@ function ProgramsListContent({ user }: { user: AuthUser }) {
                           <button
                             type="button"
                             disabled={deleteMutation.isPending}
-                            onClick={() => {
-                              if (
-                                window.confirm(
-                                  `Hapus draft "${p.name}"? Tindakan ini tidak dapat dibatalkan.`,
-                                )
-                              ) {
-                                deleteMutation.mutate(p.id);
-                              }
-                            }}
+                            onClick={() => setDeleteTarget(p)}
                             className="inline-flex items-center gap-1 rounded-lg border border-red-200 px-2.5 py-1 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -381,6 +375,39 @@ function ProgramsListContent({ user }: { user: AuthUser }) {
           </table>
         </div>
       </div>
+
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        variant="danger"
+        title="Hapus / Arsipkan Program Amal Solih?"
+        description="Program Amal Solih berikut akan dihapus atau dipindahkan ke arsip dari daftar aktif."
+        details={
+          deleteTarget
+            ? [
+                { label: "Kode", value: deleteTarget.code },
+                {
+                  label: "Nama Program",
+                  value: deleteTarget.name,
+                  highlight: true,
+                },
+              ]
+            : undefined
+        }
+        warningText="Pastikan tidak ada transaksi atau persetujuan berjalan yang masih membutuhkan program ini."
+        confirmLabel="Ya, Hapus"
+        loadingLabel="Menghapus..."
+        isLoading={deleteMutation.isPending}
+        onCancel={() => {
+          if (!deleteMutation.isPending) setDeleteTarget(null);
+        }}
+        onConfirm={() => {
+          if (deleteTarget) {
+            deleteMutation.mutate(deleteTarget.id, {
+              onSettled: () => setDeleteTarget(null),
+            });
+          }
+        }}
+      />
     </div>
   );
 }
