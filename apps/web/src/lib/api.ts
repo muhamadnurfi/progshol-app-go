@@ -910,7 +910,11 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
 }
 
 export const authApi = {
-  login: (payload: { identifier: string; password: string }) =>
+  login: (payload: {
+    identifier: string;
+    password: string;
+    remember_me?: boolean;
+  }) =>
     request<{ message: string; user: AuthUser }>("/auth/login", {
       method: "POST",
       body: JSON.stringify(payload),

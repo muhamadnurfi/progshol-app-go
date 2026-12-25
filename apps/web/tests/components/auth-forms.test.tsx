@@ -4,7 +4,12 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ChangePasswordModal } from "@/components/auth/ChangePasswordModal";
-import { ApiError, type AuthUser, authApi } from "@/lib/api";
+import {
+	ApiError,
+	type AuthUser,
+	authApi,
+	clearStoredAuthTokens,
+} from "@/lib/api";
 
 const navigateMock = vi.fn();
 
@@ -13,7 +18,10 @@ vi.mock("@tanstack/react-router", () => ({
 	useNavigate: () => navigateMock,
 }));
 
-import { LoginPage } from "@/routes/login";
+import {
+	LoginPage,
+	REMEMBERED_IDENTIFIER_STORAGE_KEY,
+} from "@/routes/login";
 
 function renderWithQueryClient(ui: ReactNode) {
 	const queryClient = new QueryClient({
@@ -47,6 +55,8 @@ const mockAdminUser: AuthUser = {
 afterEach(() => {
 	vi.restoreAllMocks();
 	navigateMock.mockReset();
+	window.localStorage.clear();
+	window.sessionStorage.clear();
 });
 
 describe("LoginPage", () => {
@@ -73,6 +83,7 @@ describe("LoginPage", () => {
 				{
 					identifier: "admin@progshol.local",
 					password: "Progshol2026!",
+					remember_me: true,
 				},
 				expect.anything(),
 			);
@@ -103,10 +114,131 @@ describe("LoginPage", () => {
 				{
 					identifier: "ketua_penerobos",
 					password: "Progshol2026!",
+					remember_me: true,
 				},
 				expect.anything(),
 			);
 		});
+	});
+
+	it("sends remember_me false when Ingat sesi saya checkbox is unchecked", async () => {
+		const user = userEvent.setup();
+		const loginSpy = vi.spyOn(authApi, "login").mockResolvedValue({
+			message: "Login berhasil",
+			user: mockAdminUser,
+		});
+
+		renderWithQueryClient(<LoginPage />);
+
+		const rememberCheckbox = screen.getByLabelText("Ingat sesi saya");
+		expect(rememberCheckbox).toBeChecked();
+
+		await user.click(rememberCheckbox);
+		expect(rememberCheckbox).not.toBeChecked();
+
+		await user.type(
+			screen.getByLabelText("Email atau Username"),
+			"admin@progshol.local",
+		);
+		await user.type(screen.getByLabelText("Password"), "Progshol2026!");
+		await user.click(
+			screen.getByRole("button", { name: /Masuk ke Progshol/i }),
+		);
+
+		await waitFor(() => {
+			expect(loginSpy).toHaveBeenCalledWith(
+				{
+					identifier: "admin@progshol.local",
+					password: "Progshol2026!",
+					remember_me: false,
+				},
+				expect.anything(),
+			);
+		});
+		expect(
+			window.localStorage.getItem(REMEMBERED_IDENTIFIER_STORAGE_KEY),
+		).toBeNull();
+	});
+
+	it("persists remembered username across logout and prefills login input without ever storing password", async () => {
+		const user = userEvent.setup();
+		vi.spyOn(authApi, "login").mockResolvedValue({
+			message: "Login berhasil",
+			user: mockAdminUser,
+		});
+
+		const firstRender = renderWithQueryClient(<LoginPage />);
+
+		await user.type(
+			screen.getByLabelText("Email atau Username"),
+			"  ketua_penerobos  ",
+		);
+		await user.type(screen.getByLabelText("Password"), "Rahasia2026!");
+		await user.click(
+			screen.getByRole("button", { name: /Masuk ke Progshol/i }),
+		);
+
+		await waitFor(() => {
+			expect(
+				window.localStorage.getItem(REMEMBERED_IDENTIFIER_STORAGE_KEY),
+			).toBe("ketua_penerobos");
+		});
+
+		// Pastikan password tidak pernah disimpan di storage aplikasi maupun cookie klien
+		expect(JSON.stringify(window.localStorage)).not.toContain("Rahasia2026!");
+		expect(JSON.stringify(window.sessionStorage)).not.toContain("Rahasia2026!");
+		expect(document.cookie).not.toContain("Rahasia2026!");
+
+		// Simulasi pembersihan token saat logout: access_token terhapus, remembered username tetap ada
+		window.localStorage.setItem("access_token", "dummy-jwt");
+		clearStoredAuthTokens();
+		expect(window.localStorage.getItem("access_token")).toBeNull();
+		expect(
+			window.localStorage.getItem(REMEMBERED_IDENTIFIER_STORAGE_KEY),
+		).toBe("ketua_penerobos");
+
+		firstRender.unmount();
+
+		// Buka halaman login kembali: username otomatis terisi, password tetap kosong, atribut autocomplete sesuai
+		renderWithQueryClient(<LoginPage />);
+
+		const identifierInput = screen.getByLabelText("Email atau Username");
+		const passwordInput = screen.getByLabelText("Password");
+		await waitFor(() => {
+			expect(identifierInput).toHaveValue("ketua_penerobos");
+		});
+		expect(passwordInput).toHaveValue("");
+		expect(identifierInput).toHaveAttribute("autocomplete", "username");
+		expect(passwordInput).toHaveAttribute("autocomplete", "current-password");
+		expect(screen.getByLabelText("Ingat sesi saya")).toBeChecked();
+	});
+
+	it("removes previously remembered username when checkbox is unchecked so next login starts empty", async () => {
+		const user = userEvent.setup();
+		window.localStorage.setItem(
+			REMEMBERED_IDENTIFIER_STORAGE_KEY,
+			"saved_user",
+		);
+
+		const firstRender = renderWithQueryClient(<LoginPage />);
+
+		await waitFor(() => {
+			expect(screen.getByLabelText("Email atau Username")).toHaveValue(
+				"saved_user",
+			);
+		});
+
+		await user.click(screen.getByLabelText("Ingat sesi saya"));
+		expect(screen.getByLabelText("Ingat sesi saya")).not.toBeChecked();
+		expect(
+			window.localStorage.getItem(REMEMBERED_IDENTIFIER_STORAGE_KEY),
+		).toBeNull();
+
+		firstRender.unmount();
+
+		renderWithQueryClient(<LoginPage />);
+		expect(screen.getByLabelText("Email atau Username")).toHaveValue("");
+		expect(screen.getByLabelText("Password")).toHaveValue("");
 	});
 
 	it("shows alert error message on invalid credentials", async () => {
