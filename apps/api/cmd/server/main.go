@@ -18,6 +18,7 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/finance"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/monitoring"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/programs"
+	"github.com/muhamadnurfi/progshol-app/api/internal/modules/reports"
 )
 
 func main() {
@@ -30,11 +31,12 @@ func main() {
 
 	r := gin.Default()
 
-	// CORS agar TanStack Start (localhost:3000) bisa akses API + cookie auth nantinya
+	// CORS agar TanStack Start (localhost:3000) bisa akses API + cookie auth + baca nama file unduhan
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.FrontendURL},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
 		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
+		ExposeHeaders:    []string{"Content-Disposition"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))
@@ -47,6 +49,7 @@ func main() {
 	budgetRevisionHandler := budgetrevisions.NewHandler(db)
 	monitoringHandler := monitoring.NewHandler(db)
 	dashboardHandler := dashboard.NewHandler(db)
+	reportsHandler := reports.NewHandler(db)
 
 	api := r.Group("/api/v1")
 	{
@@ -179,6 +182,16 @@ func main() {
 		auditGroup.Use(middleware.RequireRoles("admin"))
 		{
 			auditGroup.GET("", dashboardHandler.ListAuditLogs)
+		}
+
+		reportsGroup := api.Group("/reports")
+		reportsGroup.Use(middleware.RequireAuth(cfg.JWTSecret))
+		{
+			reportsGroup.GET("/programs", reportsHandler.GetProgramsReport)
+			reportsGroup.GET("/budgets", reportsHandler.GetBudgetsReport)
+			reportsGroup.GET("/realizations", reportsHandler.GetRealizationsReport)
+			reportsGroup.GET("/evaluations", reportsHandler.GetEvaluationsReport)
+			reportsGroup.GET("/annual-summary", middleware.RequireRoles("admin", "keimaman", "keuangan"), reportsHandler.GetAnnualSummaryReport)
 		}
 	}
 
