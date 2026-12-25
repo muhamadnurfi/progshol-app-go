@@ -31,15 +31,21 @@ func main() {
 
 	r := gin.Default()
 
-	// CORS agar TanStack Start (localhost:3000) bisa akses API + cookie auth + baca nama file unduhan
+	// Middleware global: Request ID & HTTP Security Headers
+	r.Use(middleware.RequestID(), middleware.SecurityHeaders())
+
+	// CORS agar TanStack Start (localhost:3000) bisa akses API + cookie auth + baca header unduhan & request ID
 	r.Use(cors.New(cors.Config{
 		AllowOrigins:     []string{cfg.FrontendURL},
 		AllowMethods:     []string{"GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"},
-		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization"},
-		ExposeHeaders:    []string{"Content-Disposition"},
+		AllowHeaders:     []string{"Origin", "Content-Type", "Accept", "Authorization", "X-Request-Id"},
+		ExposeHeaders:    []string{"Content-Disposition", "X-Request-Id", "Retry-After"},
 		AllowCredentials: true,
 		MaxAge:           12 * time.Hour,
 	}))
+
+	loginRateLimiter := middleware.NewRateLimiter(cfg.LoginRateLimitPerMin, time.Minute)
+	defer loginRateLimiter.Stop()
 
 	authHandler := auth.NewHandler(db, cfg)
 	adminHandler := admin.NewHandler(db)
@@ -72,9 +78,10 @@ func main() {
 
 		authGroup := api.Group("/auth")
 		{
-			authGroup.POST("/login", authHandler.Login)
+			authGroup.POST("/login", loginRateLimiter.Middleware(), authHandler.Login)
 			authGroup.POST("/logout", authHandler.Logout)
 			authGroup.GET("/me", middleware.RequireAuth(cfg.JWTSecret), authHandler.Me)
+			authGroup.POST("/change-password", middleware.RequireAuth(cfg.JWTSecret), authHandler.ChangePassword)
 		}
 
 		adminGroup := api.Group("admin")

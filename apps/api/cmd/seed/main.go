@@ -57,9 +57,11 @@ func main() {
 		log.Fatalf("Gagal hash password: %v", err)
 	}
 
+	adminUsername := "admin"
 	adminUser := models.User{
 		Name:         "Administrator",
 		Email:        "admin@progshol.local",
+		Username:     &adminUsername,
 		PasswordHash: string(hashedPassword),
 		RoleID:       adminRole.ID,
 		IsActive:     true,
@@ -68,6 +70,16 @@ func main() {
 		log.Fatalf("Gagal seed user admin: %v", err)
 	}
 
+	// Pastikan akun admin yang sudah ada sebelumnya juga memiliki username "admin" jika belum terisi
+	var existingUsernameCount int64
+	if err := db.Model(&models.User{}).Where("LOWER(username) = ?", adminUsername).Count(&existingUsernameCount).Error; err == nil && existingUsernameCount == 0 {
+		if err := db.Model(&models.User{}).
+			Where("LOWER(email) = ? AND username IS NULL", "admin@progshol.local").
+			Update("username", adminUsername).Error; err != nil {
+			log.Printf("Peringatan: gagal mengisi username default admin: %v", err)
+		}
+	}
+
 	log.Println("Seeder fondasi selesai dijalankan!")
-	log.Println("Akun dev default -> Email: admin@progshol.local | Password: Admin123!")
+	log.Println("Akun dev default -> Email: admin@progshol.local | Username: admin | Password: Admin123!")
 }

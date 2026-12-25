@@ -17,6 +17,7 @@ import (
 type createUserRequest struct {
 	Name       string  `json:"name" binding:"required,min=2,max=150"`
 	Email      string  `json:"email" binding:"required,email,max=150"`
+	Username   *string `json:"username"`
 	Password   string  `json:"password" binding:"required,min=8"`
 	RoleID     string  `json:"role_id" binding:"required,uuid"`
 	DivisionID *string `json:"division_id"`
@@ -25,6 +26,7 @@ type createUserRequest struct {
 type updateUserRequest struct {
 	Name       string  `json:"name" binding:"required,min=2,max=150"`
 	Email      string  `json:"email" binding:"required,email,max=150"`
+	Username   *string `json:"username"`
 	RoleID     string  `json:"role_id" binding:"required,uuid"`
 	DivisionID *string `json:"division_id"`
 }
@@ -44,12 +46,39 @@ func normalizeDivisionID(divID *string) *string {
 	return &trimmed
 }
 
+func normalizeAndValidateUsername(raw *string) (*string, error) {
+	if raw == nil {
+		return nil, nil
+	}
+	trimmed := strings.TrimSpace(*raw)
+	if trimmed == "" {
+		return nil, nil
+	}
+
+	normalized := strings.ToLower(trimmed)
+	if len(normalized) < 3 || len(normalized) > 50 {
+		return nil, errors.New("Username harus terdiri dari 3 hingga 50 karakter")
+	}
+
+	for i := 0; i < len(normalized); i++ {
+		ch := normalized[i]
+		isLower := ch >= 'a' && ch <= 'z'
+		isDigit := ch >= '0' && ch <= '9'
+		isAllowedPunct := ch == '.' || ch == '_' || ch == '-'
+		if !isLower && !isDigit && !isAllowedPunct {
+			return nil, errors.New("Username tidak boleh mengandung spasi dan hanya boleh berisi huruf, angka, titik (.), garis bawah (_), atau tanda hubung (-)")
+		}
+	}
+
+	return &normalized, nil
+}
+
 func (h *Handler) ListUsers(c *gin.Context) {
 	query := h.db.Preload("Role").Preload("Division").Order("created_at DESC")
 
 	if search := strings.TrimSpace(c.Query("search")); search != "" {
 		like := "%" + search + "%"
-		query = query.Where("name ILIKE ? OR email ILIKE ?", like, like)
+		query = query.Where("name ILIKE ? OR email ILIKE ? OR COALESCE(username, '') ILIKE ?", like, like, like)
 	}
 	if roleID := strings.TrimSpace(c.Query("role_id")); roleID != "" {
 		query = query.Where("role_id = ?", roleID)
@@ -75,6 +104,36 @@ func (h *Handler) CreateUser(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Data pengguna tidak valid (password minimal 8 karakter)"})
 		return
+	}
+
+	username, err := normalizeAndValidateUsername(req.Username)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	email := strings.TrimSpace(strings.ToLower(req.Email))
+
+	var emailCount int64
+	if err := h.db.Model(&models.User{}).Where("LOWER(email) = ?", email).Count(&emailCount).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memvalidasi keunikan email"})
+		return
+	}
+	if emailCount > 0 {
+		c.JSON(http.StatusConflict, gin.H{"error": "Email sudah digunakan oleh pengguna lain"})
+		return
+	}
+
+	if username != nil {
+		var usernameCount int64
+		if err := h.db.Model(&models.User{}).Where("LOWER(username) = ?", *username).Count(&usernameCount).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memvalidasi keunikan username"})
+			return
+		}
+		if usernameCount > 0 {
+			c.JSON(http.StatusConflict, gin.H{"error": "Username sudah digunakan oleh pengguna lain"})
+			return
+		}
 	}
 
 	var role models.Role
@@ -104,7 +163,8 @@ func (h *Handler) CreateUser(c *gin.Context) {
 
 	user := models.User{
 		Name:         strings.TrimSpace(req.Name),
-		Email:        strings.TrimSpace(strings.ToLower(req.Email)),
+		Email:        email,
+		Username:     username,
 		PasswordHash: string(hash),
 		RoleID:       role.ID,
 		DivisionID:   divID,
@@ -112,6 +172,10 @@ func (h *Handler) CreateUser(c *gin.Context) {
 	}
 
 	if err := h.db.Create(&user).Error; err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "username") {
+			c.JSON(http.StatusConflict, gin.H{"error": "Username sudah digunakan oleh pengguna lain"})
+			return
+		}
 		c.JSON(http.StatusConflict, gin.H{"error": "Email sudah digunakan oleh pengguna lain"})
 		return
 	}
@@ -140,6 +204,36 @@ func (h *Handler) UpdateUser(c *gin.Context) {
 		return
 	}
 
+	username, err := normalizeAndValidateUsername(req.Username)
+	if err != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
+		return
+	}
+
+	email := strings.TrimSpace(strings.ToLower(req.Email))
+
+	var emailCount int64
+	if err := h.db.Model(&models.User{}).Where("LOWER(email) = ? AND id <> ?", email, user.ID).Count(&emailCount).Error; err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memvalidasi keunikan email"})
+		return
+	}
+	if emailCount > 0 {
+		c.JSON(http.StatusConflict, gin.H{"error": "Email sudah digunakan oleh pengguna lain"})
+		return
+	}
+
+	if username != nil {
+		var usernameCount int64
+		if err := h.db.Model(&models.User{}).Where("LOWER(username) = ? AND id <> ?", *username, user.ID).Count(&usernameCount).Error; err != nil {
+			c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memvalidasi keunikan username"})
+			return
+		}
+		if usernameCount > 0 {
+			c.JSON(http.StatusConflict, gin.H{"error": "Username sudah digunakan oleh pengguna lain"})
+			return
+		}
+	}
+
 	var role models.Role
 	if err := h.db.First(&role, "id = ?", req.RoleID).Error; err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Role tidak ditemukan"})
@@ -161,11 +255,16 @@ func (h *Handler) UpdateUser(c *gin.Context) {
 
 	before := user
 	user.Name = strings.TrimSpace(req.Name)
-	user.Email = strings.TrimSpace(strings.ToLower(req.Email))
+	user.Email = email
+	user.Username = username
 	user.RoleID = role.ID
 	user.DivisionID = divID
 
-	if err := h.db.Model(&user).Select("name", "email", "role_id", "division_id", "updated_at").Updates(&user).Error; err != nil {
+	if err := h.db.Model(&user).Select("name", "email", "username", "role_id", "division_id", "updated_at").Updates(&user).Error; err != nil {
+		if strings.Contains(strings.ToLower(err.Error()), "username") {
+			c.JSON(http.StatusConflict, gin.H{"error": "Username sudah digunakan oleh pengguna lain"})
+			return
+		}
 		c.JSON(http.StatusConflict, gin.H{"error": "Email sudah digunakan oleh pengguna lain"})
 		return
 	}

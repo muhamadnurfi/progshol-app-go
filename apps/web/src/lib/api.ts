@@ -33,6 +33,7 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
+  username?: string | null;
   role_id: string;
   role: Role;
   division_id: string | null;
@@ -826,33 +827,106 @@ export interface AnnualSummaryData {
   division_recap: DivisionRecapRow[];
 }
 
+export class ApiError extends Error {
+  status: number;
+  retryAfterSeconds?: number;
+
+  constructor(message: string, status: number, retryAfterSeconds?: number) {
+    super(message);
+    this.name = "ApiError";
+    this.status = status;
+    this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
+
+export function clearStoredAuthTokens(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.removeItem("access_token");
+    window.sessionStorage.removeItem("access_token");
+  } catch {
+    // Abaikan jika storage tidak tersedia
+  }
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+  const headers = new Headers({
+    "Content-Type": "application/json",
+  });
+
+  const bearerToken = getStoredBearerToken();
+  if (bearerToken) {
+    headers.set("Authorization", `Bearer ${bearerToken}`);
+  }
+
+  if (options.headers) {
+    const customHeaders = new Headers(options.headers);
+    customHeaders.forEach((value, key) => {
+      headers.set(key, value);
+    });
+  }
+
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
     credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...options.headers,
-    },
+    headers,
   });
 
-  const data = await res.json().catch(() => ({}));
+  const data = (await res.json().catch(() => ({}))) as {
+    error?: string;
+    retry_after_seconds?: number;
+  };
 
   if (!res.ok) {
-    throw new Error(data.error || "Terjadi kesalahan pada server");
+    let retryAfterSeconds: number | undefined;
+    if (
+      typeof data.retry_after_seconds === "number" &&
+      data.retry_after_seconds > 0
+    ) {
+      retryAfterSeconds = Math.ceil(data.retry_after_seconds);
+    } else {
+      const retryHeader = res.headers.get("Retry-After");
+      if (retryHeader) {
+        const parsed = Number.parseInt(retryHeader, 10);
+        if (!Number.isNaN(parsed) && parsed > 0) {
+          retryAfterSeconds = parsed;
+        }
+      }
+    }
+
+    const fallbackMessage =
+      res.status === 429
+        ? "Terlalu banyak percobaan. Silakan tunggu sebentar sebelum mencoba lagi."
+        : "Terjadi kesalahan pada server";
+
+    throw new ApiError(
+      data.error || fallbackMessage,
+      res.status,
+      retryAfterSeconds,
+    );
   }
 
   return data as T;
 }
 
 export const authApi = {
-  login: (payload: { email: string; password: string }) =>
+  login: (payload: { identifier: string; password: string }) =>
     request<{ message: string; user: AuthUser }>("/auth/login", {
       method: "POST",
       body: JSON.stringify(payload),
     }),
 
   me: () => request<{ user: AuthUser }>("/auth/me"),
+
+  changePassword: (payload: {
+    current_password: string;
+    new_password: string;
+    confirm_password: string;
+  }) =>
+    request<{ message: string }>("/auth/change-password", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   logout: () =>
     request<{ message: string }>("/auth/logout", {
@@ -916,6 +990,7 @@ export const adminApi = {
   createUser: (payload: {
     name: string;
     email: string;
+    username?: string | null;
     password: string;
     role_id: string;
     division_id: string | null;
@@ -929,6 +1004,7 @@ export const adminApi = {
     payload: {
       name: string;
       email: string;
+      username?: string | null;
       role_id: string;
       division_id: string | null;
     },

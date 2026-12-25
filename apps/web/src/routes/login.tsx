@@ -1,10 +1,10 @@
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import { Sparkles } from "lucide-react";
+import { Clock, Sparkles } from "lucide-react";
 import { motion } from "motion/react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useEffect, useState } from "react";
 import { Input } from "../components/ui/input";
-import { authApi } from "../lib/api";
+import { ApiError, authApi } from "../lib/api";
 
 export const Route = createFileRoute("/login")({
   component: LoginPage,
@@ -22,20 +22,41 @@ function BottomGradient() {
 function LoginPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [email, setEmail] = useState("admin@progshol.local");
+  const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
+  const [retryCountdown, setRetryCountdown] = useState(0);
 
   const loginMutation = useMutation({
     mutationFn: authApi.login,
     onSuccess: (data) => {
+      setRetryCountdown(0);
       queryClient.setQueryData(["auth", "me"], { user: data.user });
       navigate({ to: "/" });
     },
+    onError: (err) => {
+      if (err instanceof ApiError && err.status === 429) {
+        setRetryCountdown(err.retryAfterSeconds ?? 60);
+      }
+    },
   });
+
+  useEffect(() => {
+    if (retryCountdown <= 0) return;
+    const timer = window.setInterval(() => {
+      setRetryCountdown((prev) => (prev <= 1 ? 0 : prev - 1));
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [retryCountdown]);
+
+  const isRateLimited =
+    loginMutation.isError &&
+    loginMutation.error instanceof ApiError &&
+    loginMutation.error.status === 429;
 
   const handleSubmit = (e: FormEvent) => {
     e.preventDefault();
-    loginMutation.mutate({ email, password });
+    if (retryCountdown > 0) return;
+    loginMutation.mutate({ identifier: identifier.trim(), password });
   };
 
   return (
@@ -51,8 +72,8 @@ function LoginPage() {
         className="relative z-10 w-full max-w-md rounded-2xl border border-slate-200/80 bg-white/90 p-8 shadow-xl shadow-slate-200/60 backdrop-blur-md"
       >
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-sm">
-            <Sparkles className="h-5 w-5" />
+          <div className="flex size-10 items-center justify-center rounded-xl bg-slate-900 text-white shadow-xs">
+            <Sparkles className="size-5" />
           </div>
           <div>
             <h1 className="text-xl font-bold tracking-tight text-slate-900">
@@ -65,26 +86,56 @@ function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
-          {loginMutation.isError && (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
-              {loginMutation.error.message}
-            </div>
-          )}
+          {loginMutation.isError &&
+            (isRateLimited ? (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900"
+              >
+                <Clock className="mt-0.5 size-4 shrink-0 text-amber-600" />
+                <div className="space-y-1">
+                  <p className="font-medium">
+                    Terlalu banyak percobaan login.
+                  </p>
+                  <p className="text-xs text-amber-800">
+                    {retryCountdown > 0 ? (
+                      <>
+                        Silakan tunggu{" "}
+                        <span className="font-mono font-semibold tabular-nums">
+                          {retryCountdown} detik
+                        </span>{" "}
+                        sebelum mencoba masuk kembali.
+                      </>
+                    ) : (
+                      "Anda dapat mencoba masuk kembali sekarang."
+                    )}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div
+                role="alert"
+                className="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+              >
+                {loginMutation.error.message}
+              </div>
+            ))}
 
           <div>
             <label
-              htmlFor="email"
+              htmlFor="identifier"
               className="mb-1 block text-xs font-medium text-slate-700"
             >
-              Email
+              Email atau Username
             </label>
             <Input
-              id="email"
-              type="email"
+              id="identifier"
+              type="text"
+              autoComplete="username"
               required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="nama@progshol.local"
+              value={identifier}
+              onChange={(e) => setIdentifier(e.target.value)}
+              placeholder="nama@progshol.local atau username"
             />
           </div>
 
@@ -98,6 +149,7 @@ function LoginPage() {
             <Input
               id="password"
               type="password"
+              autoComplete="current-password"
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
@@ -107,10 +159,14 @@ function LoginPage() {
 
           <button
             type="submit"
-            disabled={loginMutation.isPending}
-            className="group/btn relative mt-2 block h-10 w-full rounded-lg bg-linear-to-br from-slate-900 to-slate-800 text-sm font-medium text-white shadow-sm transition hover:from-slate-800 hover:to-slate-700 disabled:opacity-50"
+            disabled={loginMutation.isPending || retryCountdown > 0}
+            className="group/btn relative mt-2 block h-10 w-full rounded-lg bg-linear-to-br from-slate-900 to-slate-800 text-sm font-medium text-white shadow-xs transition hover:from-slate-800 hover:to-slate-700 disabled:opacity-50"
           >
-            {loginMutation.isPending ? "Memproses..." : "Masuk ke Progshol →"}
+            {loginMutation.isPending
+              ? "Memproses..."
+              : retryCountdown > 0
+                ? `Tunggu ${retryCountdown} detik...`
+                : "Masuk ke Progshol →"}
             <BottomGradient />
           </button>
         </form>

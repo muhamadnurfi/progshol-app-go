@@ -9,6 +9,7 @@ import {
   FileSearch,
   FileSpreadsheet,
   History,
+  KeyRound,
   LayoutDashboard,
   LogOut,
   ShieldCheck,
@@ -16,7 +17,13 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { type ReactNode, useEffect, useState } from "react";
-import { type AuthUser, authApi, type Role } from "../lib/api";
+import {
+  type AuthUser,
+  authApi,
+  clearStoredAuthTokens,
+  type Role,
+} from "../lib/api";
+import { ChangePasswordModal } from "./auth/ChangePasswordModal";
 import {
   Sidebar,
   SidebarBody,
@@ -40,6 +47,7 @@ export function AppShell({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [changePasswordOpen, setChangePasswordOpen] = useState(false);
 
   const { data, isLoading, isError } = useQuery({
     queryKey: ["auth", "me"],
@@ -55,7 +63,8 @@ export function AppShell({
 
   const logoutMutation = useMutation({
     mutationFn: authApi.logout,
-    onSuccess: () => {
+    onSettled: () => {
+      clearStoredAuthTokens();
       queryClient.clear();
       navigate({ to: "/login" });
     },
@@ -204,11 +213,29 @@ export function AppShell({
 
             <button
               type="button"
+              onClick={() => setChangePasswordOpen(true)}
+              className="mb-1 flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900"
+            >
+              <KeyRound className="size-4 shrink-0" />
+              <motion.span
+                animate={{
+                  display: sidebarOpen ? "inline-block" : "none",
+                  opacity: sidebarOpen ? 1 : 0,
+                }}
+                transition={{ duration: 0.15 }}
+                className="whitespace-pre text-xs"
+              >
+                Ganti Password
+              </motion.span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => logoutMutation.mutate()}
               disabled={logoutMutation.isPending}
               className="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-red-50 hover:text-red-700 disabled:opacity-50"
             >
-              <LogOut className="h-4 w-4 shrink-0" />
+              <LogOut className="size-4 shrink-0" />
               <motion.span
                 animate={{
                   display: sidebarOpen ? "inline-block" : "none",
@@ -223,6 +250,13 @@ export function AppShell({
           </div>
         </SidebarBody>
       </Sidebar>
+
+      <ChangePasswordModal
+        open={changePasswordOpen}
+        userName={user.name}
+        userEmail={user.email}
+        onClose={() => setChangePasswordOpen(false)}
+      />
 
       <main className="h-screen flex-1 overflow-y-auto p-6 lg:p-8">
         <header className="mb-6">

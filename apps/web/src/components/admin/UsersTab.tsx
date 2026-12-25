@@ -19,6 +19,7 @@ export function UsersTab({ currentUserId }: UsersTabProps) {
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [roleId, setRoleId] = useState("");
   const [divisionId, setDivisionId] = useState("");
@@ -47,6 +48,7 @@ export function UsersTab({ currentUserId }: UsersTabProps) {
     setEditingUser(null);
     setName("");
     setEmail("");
+    setUsername("");
     setPassword("");
     setRoleId("");
     setDivisionId("");
@@ -71,6 +73,7 @@ export function UsersTab({ currentUserId }: UsersTabProps) {
       payload: {
         name: string;
         email: string;
+        username?: string | null;
         role_id: string;
         division_id: string | null;
       };
@@ -111,6 +114,7 @@ export function UsersTab({ currentUserId }: UsersTabProps) {
     const payload = {
       name,
       email,
+      username: username.trim() || null,
       role_id: roleId,
       division_id: divisionId || null,
     };
@@ -127,6 +131,7 @@ export function UsersTab({ currentUserId }: UsersTabProps) {
     setEditingUser(user);
     setName(user.name);
     setEmail(user.email);
+    setUsername(user.username ?? "");
     setPassword("");
     setRoleId(user.role_id);
     setDivisionId(user.division_id ?? "");
@@ -200,6 +205,23 @@ export function UsersTab({ currentUserId }: UsersTabProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="nama@progshol.local"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
+            />
+          </div>
+
+          <div>
+            <label
+              htmlFor="user-username"
+              className="mb-1 block text-xs font-medium text-slate-700"
+            >
+              Username (Opsional)
+            </label>
+            <input
+              id="user-username"
+              type="text"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="Contoh: ahmad.fauzi"
               className="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm outline-none focus:border-slate-900"
             />
           </div>
@@ -292,7 +314,7 @@ export function UsersTab({ currentUserId }: UsersTabProps) {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Cari nama atau email..."
+            placeholder="Cari nama, email, atau username..."
             className="w-full rounded-lg border border-slate-300 px-3 py-1.5 text-sm outline-none focus:border-slate-900 sm:w-64"
           />
         </div>
@@ -323,7 +345,14 @@ export function UsersTab({ currentUserId }: UsersTabProps) {
                   <tr key={u.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3">
                       <p className="font-medium text-slate-900">{u.name}</p>
-                      <p className="text-xs text-slate-500">{u.email}</p>
+                      <p className="text-xs text-slate-500">
+                        {u.email}
+                        {u.username ? (
+                          <span className="ml-1.5 font-mono text-[11px] text-slate-400">
+                            @{u.username}
+                          </span>
+                        ) : null}
+                      </p>
                     </td>
                     <td className="px-4 py-3">{u.role.name}</td>
                     <td className="px-4 py-3 text-slate-600">

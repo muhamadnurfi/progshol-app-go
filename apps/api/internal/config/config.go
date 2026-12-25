@@ -3,16 +3,18 @@ package config
 import (
 	"log"
 	"os"
+	"strconv"
 
 	"github.com/joho/godotenv"
 )
 
 type Config struct {
-	AppEnv      string
-	Port        string
-	FrontendURL string
-	DatabaseURL string
-	JWTSecret   string
+	AppEnv               string
+	Port                 string
+	FrontendURL          string
+	DatabaseURL          string
+	JWTSecret            string
+	LoginRateLimitPerMin int
 }
 
 func Load() *Config {
@@ -21,11 +23,12 @@ func Load() *Config {
 	}
 
 	cfg := &Config{
-		AppEnv:      getEnv("APP_ENV", "development"),
-		Port:        getEnv("PORT", "8080"),
-		FrontendURL: getEnv("FRONTEND_URL", "http://localhost:3000"),
-		DatabaseURL: os.Getenv("DATABASE_URL"),
-		JWTSecret:   os.Getenv("JWT_SECRET"),
+		AppEnv:               getEnv("APP_ENV", "development"),
+		Port:                 getEnv("PORT", "8080"),
+		FrontendURL:          getEnv("FRONTEND_URL", "http://localhost:3000"),
+		DatabaseURL:          os.Getenv("DATABASE_URL"),
+		JWTSecret:            os.Getenv("JWT_SECRET"),
+		LoginRateLimitPerMin: getEnvInt("LOGIN_RATE_LIMIT_PER_MIN", 10),
 	}
 
 	if cfg.DatabaseURL == "" {
@@ -44,4 +47,16 @@ func getEnv(key, fallback string) string {
 		return val
 	}
 	return fallback
+}
+
+func getEnvInt(key string, fallback int) int {
+	raw := os.Getenv(key)
+	if raw == "" {
+		return fallback
+	}
+	parsed, err := strconv.Atoi(raw)
+	if err != nil || parsed <= 0 {
+		return fallback
+	}
+	return parsed
 }

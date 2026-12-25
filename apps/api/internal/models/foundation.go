@@ -33,6 +33,7 @@ type User struct {
 	ID           string    `gorm:"type:uuid;default:gen_random_uuid();primaryKey" json:"id"`
 	Name         string    `gorm:"size:150;not null" json:"name"`
 	Email        string    `gorm:"size:150;uniqueIndex;not null" json:"email"`
+	Username     *string   `gorm:"size:100" json:"username,omitempty"`
 	PasswordHash string    `gorm:"not null" json:"-"`
 	RoleID       string    `gorm:"type:uuid;not null" json:"role_id"`
 	Role         Role      `gorm:"foreignKey:RoleID" json:"role,omitempty"`
