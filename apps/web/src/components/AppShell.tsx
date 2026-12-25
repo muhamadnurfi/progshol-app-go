@@ -7,6 +7,7 @@ import {
   ClipboardList,
   FileDiff,
   FileSearch,
+  FileSpreadsheet,
   History,
   LayoutDashboard,
   LogOut,
@@ -94,6 +95,18 @@ export function AppShell({
       to: "/monitoring",
       icon: <Activity className="h-5 w-5" />,
     },
+    ...(user.role.code === "admin" ||
+    user.role.code === "keimaman" ||
+    user.role.code === "keuangan" ||
+    user.role.code === "divisi"
+      ? [
+          {
+            label: "Laporan",
+            to: "/reports" as const,
+            icon: <FileSpreadsheet className="size-5" />,
+          },
+        ]
+      : []),
     ...(user.role.code === "keimaman" || user.role.code === "admin"
       ? [
           {

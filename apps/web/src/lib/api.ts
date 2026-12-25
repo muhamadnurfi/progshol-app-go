@@ -563,6 +563,269 @@ export interface AuditLogFilterOptions {
   entity_types: string[];
 }
 
+export type ReportType =
+  | "programs"
+  | "budgets"
+  | "realizations"
+  | "evaluations"
+  | "annual_summary";
+
+export type ReportExportFormat = "xlsx" | "pdf";
+export type ReportFormat = "json" | ReportExportFormat;
+
+export interface ReportQueryFilters {
+  work_year_id?: string;
+  division_id?: string;
+  program_id?: string;
+  status?: string;
+  start_date?: string;
+  end_date?: string;
+  evaluation_status?: EvaluationStatus | "";
+  include_archived?: boolean;
+}
+
+export interface AppliedReportFilters {
+  work_year_id: string;
+  work_year_label: string;
+  division_id: string;
+  division_name: string;
+  program_id: string;
+  program_label: string;
+  status: string;
+  start_date: string;
+  end_date: string;
+  evaluation_status: string;
+  include_archived: boolean;
+}
+
+export interface ReportEnvelope<TSummary, TItems> {
+  report_type: ReportType;
+  title: string;
+  generated_at: string;
+  generated_by: string;
+  filters: AppliedReportFilters;
+  summary: TSummary;
+  items: TItems;
+}
+
+export interface ProgramReportSummary {
+  total_programs: number;
+  active_programs: number;
+  completed_programs: number;
+  archived_programs: number;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+  avg_progress_percent: number;
+}
+
+export interface ProgramReportItem {
+  program_id: string;
+  code: string;
+  name: string;
+  work_year: number;
+  division_id: string;
+  division_name: string;
+  supporting_divisions: string[];
+  pic_name: string;
+  start_date: string;
+  end_date: string;
+  status: ProgramStatus;
+  status_label: string;
+  progress_percent: number;
+  is_archived: boolean;
+  evaluation_status: EvaluationStatus;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+}
+
+export interface BudgetReportSummary {
+  total_programs: number;
+  total_budget_items: number;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+  total_revisions: number;
+  approved_revisions: number;
+  pending_revisions: number;
+  rejected_revisions: number;
+  total_approved_delta: number;
+}
+
+export interface BudgetProgramRow {
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  work_year: number;
+  division_name: string;
+  status: ProgramStatus;
+  status_label: string;
+  is_archived: boolean;
+  budget_item_count: number;
+  revision_count: number;
+  approved_revision_count: number;
+  pending_revision_count: number;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+  is_over_budget: boolean;
+}
+
+export interface BudgetComponentRow {
+  budget_item_id: string;
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  division_name: string;
+  item_name: string;
+  description: string;
+  quantity: number;
+  unit: string;
+  unit_price: number;
+  budget_amount: number;
+  spent_amount: number;
+  remaining_amount: number;
+  utilization_percent: number;
+}
+
+export interface BudgetRevisionRow {
+  revision_id: string;
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  division_name: string;
+  revision_number: number;
+  reason: string;
+  previous_total: number;
+  proposed_total: number;
+  delta: number;
+  status: BudgetRevisionStatus;
+  status_label: string;
+  requester_name: string;
+  requested_at: string;
+}
+
+export interface BudgetReportData {
+  programs: BudgetProgramRow[];
+  components: BudgetComponentRow[];
+  revisions: BudgetRevisionRow[];
+}
+
+export interface RealizationReportSummary {
+  total_transactions: number;
+  total_programs: number;
+  total_spent: number;
+  total_program_budget: number;
+  total_program_remaining: number;
+  utilization_percent: number;
+}
+
+export interface RealizationTransactionRow {
+  transaction_id: string;
+  transaction_date: string;
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  work_year: number;
+  division_name: string;
+  budget_item_id: string;
+  budget_item_name: string;
+  description: string;
+  amount: number;
+  receipt_url: string | null;
+  recorder_name: string;
+  created_at: string;
+}
+
+export interface EvaluationReportSummary {
+  total_programs: number;
+  completed_evaluations: number;
+  in_progress_evaluations: number;
+  not_evaluated_count: number;
+  completion_rate_percent: number;
+  total_budget: number;
+  total_realization: number;
+}
+
+export interface EvaluationReportRow {
+  evaluation_id: string | null;
+  program_id: string;
+  program_code: string;
+  program_name: string;
+  work_year: number;
+  division_name: string;
+  pic_name: string;
+  program_status: ProgramStatus;
+  program_status_label: string;
+  evaluation_status: EvaluationStatus;
+  evaluation_status_label: string;
+  execution_result: string;
+  achieved_targets: string;
+  unachieved_targets: string;
+  obstacles: string;
+  improvement_suggestions: string;
+  total_budget: number;
+  total_realization: number;
+  remaining_budget: number;
+  utilization_percent: number;
+  evaluator_name: string;
+  evaluated_at: string | null;
+}
+
+export interface AnnualSummaryKPIs {
+  total_programs: number;
+  draft_programs: number;
+  submitted_programs: number;
+  revision_programs: number;
+  approved_programs: number;
+  in_progress_programs: number;
+  completed_programs: number;
+  rejected_programs: number;
+  archived_programs: number;
+  evaluated_programs: number;
+  pending_evaluation_programs: number;
+  total_revisions: number;
+  approved_revisions: number;
+  pending_revisions: number;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+  avg_progress_percent: number;
+}
+
+export interface StatusBreakdownRow {
+  status: ProgramStatus;
+  status_label: string;
+  count: number;
+  total_budget: number;
+  total_spent: number;
+}
+
+export interface DivisionRecapRow {
+  division_id: string;
+  division_name: string;
+  program_count: number;
+  active_count: number;
+  completed_count: number;
+  evaluated_count: number;
+  total_budget: number;
+  total_spent: number;
+  total_remaining: number;
+  utilization_percent: number;
+  avg_progress_percent: number;
+}
+
+export interface AnnualSummaryData {
+  status_breakdown: StatusBreakdownRow[];
+  division_recap: DivisionRecapRow[];
+}
+
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   const res = await fetch(`${API_URL}${path}`, {
     ...options,
@@ -1155,5 +1418,256 @@ export const auditLogsApi = {
       meta: AuditLogListMeta;
       filters: AuditLogFilterOptions;
     }>(`/audit-logs${qs ? `?${qs}` : ""}`);
+  },
+};
+
+const REPORT_ENDPOINT_MAP: Record<ReportType, string> = {
+  programs: "/reports/programs",
+  budgets: "/reports/budgets",
+  realizations: "/reports/realizations",
+  evaluations: "/reports/evaluations",
+  annual_summary: "/reports/annual-summary",
+};
+
+const REPORT_FALLBACK_SLUG_MAP: Record<ReportType, string> = {
+  programs: "laporan-program",
+  budgets: "laporan-anggaran",
+  realizations: "laporan-realisasi",
+  evaluations: "laporan-evaluasi",
+  annual_summary: "ringkasan-tahunan",
+};
+
+const REPORT_ACCEPT_HEADER_MAP: Record<ReportExportFormat, string> = {
+  xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+  pdf: "application/pdf",
+};
+
+function getStoredBearerToken(): string | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const token =
+      window.localStorage.getItem("access_token") ||
+      window.sessionStorage.getItem("access_token");
+    return token?.trim() ? token.trim() : null;
+  } catch {
+    return null;
+  }
+}
+
+export function extractFilenameFromDisposition(
+  disposition: string | null,
+  fallbackFilename: string,
+): string {
+  if (!disposition) return fallbackFilename;
+
+  const sanitize = (raw: string) =>
+    raw
+      .trim()
+      .replace(/^["']|["']$/g, "")
+      .replace(/[/\\?%*:|"<>]/g, "_")
+      .trim();
+
+  const utf8Match = disposition.match(/filename\*\s*=\s*UTF-8''([^;\n]+)/i);
+  if (utf8Match?.[1]) {
+    try {
+      const decoded = sanitize(decodeURIComponent(utf8Match[1]));
+      if (decoded) return decoded;
+    } catch {
+      const cleaned = sanitize(utf8Match[1]);
+      if (cleaned) return cleaned;
+    }
+  }
+
+  const quotedMatch = disposition.match(/filename\s*=\s*"([^"]+)"/i);
+  if (quotedMatch?.[1]) {
+    const cleaned = sanitize(quotedMatch[1]);
+    if (cleaned) return cleaned;
+  }
+
+  const plainMatch = disposition.match(/filename\s*=\s*([^;\n]+)/i);
+  if (plainMatch?.[1]) {
+    const cleaned = sanitize(plainMatch[1]);
+    if (cleaned) return cleaned;
+  }
+
+  return fallbackFilename;
+}
+
+export function buildReportQueryString(
+  filters: ReportQueryFilters = {},
+  format: ReportFormat = "json",
+): string {
+  const params = new URLSearchParams();
+  params.set("format", format);
+
+  if (filters.work_year_id) params.set("work_year_id", filters.work_year_id);
+  if (filters.division_id) params.set("division_id", filters.division_id);
+  if (filters.program_id) params.set("program_id", filters.program_id);
+  if (filters.status) params.set("status", filters.status);
+  if (filters.start_date) params.set("start_date", filters.start_date);
+  if (filters.end_date) params.set("end_date", filters.end_date);
+  if (filters.evaluation_status) {
+    params.set("evaluation_status", filters.evaluation_status);
+  }
+  if (filters.include_archived) {
+    params.set("include_archived", "true");
+  }
+
+  return params.toString();
+}
+
+async function parseDownloadErrorMessage(res: Response): Promise<string> {
+  try {
+    const contentType = res.headers.get("Content-Type") ?? "";
+    if (contentType.includes("application/json")) {
+      const data = (await res.json()) as { error?: string; message?: string };
+      if (data.error?.trim()) return data.error.trim();
+      if (data.message?.trim()) return data.message.trim();
+    } else {
+      const text = await res.text();
+      if (text.trim().startsWith("{")) {
+        const parsed = JSON.parse(text) as { error?: string; message?: string };
+        if (parsed.error?.trim()) return parsed.error.trim();
+        if (parsed.message?.trim()) return parsed.message.trim();
+      }
+    }
+  } catch {
+    // Fallback ke pesan status HTTP di bawah
+  }
+
+  switch (res.status) {
+    case 400:
+      return "Parameter filter laporan tidak valid. Periksa kembali filter yang dipilih.";
+    case 401:
+      return "Sesi Anda telah berakhir. Silakan login kembali untuk mengunduh laporan.";
+    case 403:
+      return "Anda tidak memiliki hak akses untuk mengunduh laporan ini.";
+    case 404:
+      return "Data referensi laporan tidak ditemukan.";
+    default:
+      if (res.status >= 500) {
+        return "Terjadi gangguan pada server saat menghasilkan file laporan. Silakan coba lagi.";
+      }
+      return "Gagal mengunduh file laporan. Silakan coba beberapa saat lagi.";
+  }
+}
+
+export async function downloadBinaryFile(
+  path: string,
+  fallbackFilename: string,
+  options: { accept?: string; accessToken?: string } = {},
+): Promise<{ filename: string }> {
+  const headers: Record<string, string> = {
+    Accept: options.accept
+      ? `${options.accept}, application/json`
+      : "*/*",
+  };
+
+  const token = options.accessToken?.trim() || getStoredBearerToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      method: "GET",
+      credentials: "include",
+      headers,
+    });
+  } catch {
+    throw new Error(
+      "Tidak dapat terhubung ke server. Periksa koneksi jaringan Anda lalu coba lagi.",
+    );
+  }
+
+  if (!res.ok) {
+    throw new Error(await parseDownloadErrorMessage(res));
+  }
+
+  const blob = await res.blob();
+  if (blob.size === 0) {
+    throw new Error("File laporan yang diterima dari server kosong.");
+  }
+
+  const filename = extractFilenameFromDisposition(
+    res.headers.get("Content-Disposition"),
+    fallbackFilename,
+  );
+
+  if (typeof window !== "undefined" && typeof document !== "undefined") {
+    const objectUrl = window.URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = objectUrl;
+    link.download = filename;
+    link.rel = "noopener noreferrer";
+    link.style.display = "none";
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    window.setTimeout(() => {
+      window.URL.revokeObjectURL(objectUrl);
+    }, 1500);
+  }
+
+  return { filename };
+}
+
+function buildFallbackReportFilename(
+  reportType: ReportType,
+  format: ReportExportFormat,
+): string {
+  const slug = REPORT_FALLBACK_SLUG_MAP[reportType];
+  const today = new Date().toISOString().slice(0, 10);
+  return `progshol-${slug}-${today}.${format}`;
+}
+
+export const reportsApi = {
+  getPrograms: (filters: ReportQueryFilters = {}) => {
+    const qs = buildReportQueryString(filters, "json");
+    return request<{
+      data: ReportEnvelope<ProgramReportSummary, ProgramReportItem[]>;
+    }>(`${REPORT_ENDPOINT_MAP.programs}?${qs}`);
+  },
+
+  getBudgets: (filters: ReportQueryFilters = {}) => {
+    const qs = buildReportQueryString(filters, "json");
+    return request<{
+      data: ReportEnvelope<BudgetReportSummary, BudgetReportData>;
+    }>(`${REPORT_ENDPOINT_MAP.budgets}?${qs}`);
+  },
+
+  getRealizations: (filters: ReportQueryFilters = {}) => {
+    const qs = buildReportQueryString(filters, "json");
+    return request<{
+      data: ReportEnvelope<RealizationReportSummary, RealizationTransactionRow[]>;
+    }>(`${REPORT_ENDPOINT_MAP.realizations}?${qs}`);
+  },
+
+  getEvaluations: (filters: ReportQueryFilters = {}) => {
+    const qs = buildReportQueryString(filters, "json");
+    return request<{
+      data: ReportEnvelope<EvaluationReportSummary, EvaluationReportRow[]>;
+    }>(`${REPORT_ENDPOINT_MAP.evaluations}?${qs}`);
+  },
+
+  getAnnualSummary: (filters: ReportQueryFilters = {}) => {
+    const qs = buildReportQueryString(filters, "json");
+    return request<{
+      data: ReportEnvelope<AnnualSummaryKPIs, AnnualSummaryData>;
+    }>(`${REPORT_ENDPOINT_MAP.annual_summary}?${qs}`);
+  },
+
+  exportReport: (
+    reportType: ReportType,
+    format: ReportExportFormat,
+    filters: ReportQueryFilters = {},
+  ) => {
+    const qs = buildReportQueryString(filters, format);
+    const endpoint = REPORT_ENDPOINT_MAP[reportType];
+    const fallbackFilename = buildFallbackReportFilename(reportType, format);
+    return downloadBinaryFile(`${endpoint}?${qs}`, fallbackFilename, {
+      accept: REPORT_ACCEPT_HEADER_MAP[format],
+    });
   },
 };
