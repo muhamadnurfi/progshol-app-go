@@ -19,17 +19,15 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/monitoring"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/programs"
 	"github.com/muhamadnurfi/progshol-app/api/internal/modules/reports"
+	"gorm.io/gorm"
 )
 
-func main() {
-	cfg := config.Load()
-	db := database.Connect(cfg.DatabaseURL, cfg.AppEnv)
-
-	if cfg.AppEnv == "production" {
-		gin.SetMode(gin.ReleaseMode)
+func newRouter(db *gorm.DB, cfg *config.Config) (*gin.Engine, *middleware.RateLimiter) {
+	r := gin.New()
+	r.Use(gin.Recovery())
+	if gin.Mode() != gin.TestMode {
+		r.Use(gin.Logger())
 	}
-
-	r := gin.Default()
 
 	// Middleware global: Request ID & HTTP Security Headers
 	r.Use(middleware.RequestID(), middleware.SecurityHeaders())
@@ -45,7 +43,6 @@ func main() {
 	}))
 
 	loginRateLimiter := middleware.NewRateLimiter(cfg.LoginRateLimitPerMin, time.Minute)
-	defer loginRateLimiter.Stop()
 
 	authHandler := auth.NewHandler(db, cfg)
 	adminHandler := admin.NewHandler(db)
@@ -201,6 +198,20 @@ func main() {
 			reportsGroup.GET("/annual-summary", middleware.RequireRoles("admin", "keimaman", "keuangan"), reportsHandler.GetAnnualSummaryReport)
 		}
 	}
+
+	return r, loginRateLimiter
+}
+
+func main() {
+	cfg := config.Load()
+	db := database.Connect(cfg.DatabaseURL, cfg.AppEnv)
+
+	if cfg.AppEnv == "production" {
+		gin.SetMode(gin.ReleaseMode)
+	}
+
+	r, loginRateLimiter := newRouter(db, cfg)
+	defer loginRateLimiter.Stop()
 
 	log.Printf("Server API berjalan di http://localhost:%s", cfg.Port)
 	if err := r.Run(":" + cfg.Port); err != nil {

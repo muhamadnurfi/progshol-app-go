@@ -5,6 +5,8 @@ import (
 	"testing"
 
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func strPtr(s string) *string {
@@ -24,14 +26,8 @@ func TestCanAccessReport(t *testing.T) {
 	for _, role := range roles {
 		u := &models.User{ID: "u-1", Role: models.Role{Code: role}}
 		for _, rt := range reportTypes {
-			got := canAccessReport(u, rt)
-			want := true
-			if role == "divisi" && rt == ReportTypeAnnualSummary {
-				want = false
-			}
-			if got != want {
-				t.Errorf("canAccessReport(role=%s, report=%s) = %v, want %v", role, rt, got, want)
-			}
+			want := !(role == "divisi" && rt == ReportTypeAnnualSummary)
+			assert.Equal(t, want, canAccessReport(u, rt), "role=%s report=%s", role, rt)
 		}
 	}
 }
@@ -56,54 +52,42 @@ func TestEnforceDivisionScope(t *testing.T) {
 
 	t.Run("divisi without query param locked to own division", func(t *testing.T) {
 		got, err := enforceDivisionScope(divUser, "")
-		if err != nil {
-			t.Fatalf("unexpected error: %+v", err)
-		}
-		if got != divA {
-			t.Fatalf("got %q, want %q", got, divA)
-		}
+		require.Nil(t, err)
+		assert.Equal(t, divA, got)
 	})
 
 	t.Run("divisi passing own division succeeds", func(t *testing.T) {
 		got, err := enforceDivisionScope(divUser, divA)
-		if err != nil {
-			t.Fatalf("unexpected error: %+v", err)
-		}
-		if got != divA {
-			t.Fatalf("got %q, want %q", got, divA)
-		}
+		require.Nil(t, err)
+		assert.Equal(t, divA, got)
 	})
 
 	t.Run("divisi attempting override to another division gets 403", func(t *testing.T) {
 		_, err := enforceDivisionScope(divUser, divB)
-		if err == nil || err.Status != http.StatusForbidden {
-			t.Fatalf("expected 403 Forbidden, got %+v", err)
-		}
+		require.NotNil(t, err)
+		assert.Equal(t, http.StatusForbidden, err.Status)
 	})
 
 	t.Run("divisi without assigned division gets 403", func(t *testing.T) {
 		_, err := enforceDivisionScope(divUserNoDiv, "")
-		if err == nil || err.Status != http.StatusForbidden {
-			t.Fatalf("expected 403 Forbidden, got %+v", err)
-		}
+		require.NotNil(t, err)
+		assert.Equal(t, http.StatusForbidden, err.Status)
 	})
 
 	t.Run("admin can filter any valid division or leave empty", func(t *testing.T) {
 		got, err := enforceDivisionScope(adminUser, divB)
-		if err != nil || got != divB {
-			t.Fatalf("expected divB without error, got %q err=%+v", got, err)
-		}
+		require.Nil(t, err)
+		assert.Equal(t, divB, got)
+
 		gotEmpty, err := enforceDivisionScope(adminUser, "")
-		if err != nil || gotEmpty != "" {
-			t.Fatalf("expected empty without error, got %q err=%+v", gotEmpty, err)
-		}
+		require.Nil(t, err)
+		assert.Equal(t, "", gotEmpty)
 	})
 
 	t.Run("invalid UUID rejected with 400", func(t *testing.T) {
 		_, err := enforceDivisionScope(adminUser, "not-a-uuid")
-		if err == nil || err.Status != http.StatusBadRequest {
-			t.Fatalf("expected 400 Bad Request, got %+v", err)
-		}
+		require.NotNil(t, err)
+		assert.Equal(t, http.StatusBadRequest, err.Status)
 	})
 }
 
@@ -116,59 +100,56 @@ func TestValidateProgramScopeAccess(t *testing.T) {
 
 	t.Run("divisi cannot access program of another division", func(t *testing.T) {
 		err := validateProgramScopeAccess(divUser, &models.Program{DivisionID: divB, Status: "approved"})
-		if err == nil || err.Status != http.StatusForbidden {
-			t.Fatalf("expected 403 Forbidden, got %+v", err)
-		}
+		require.NotNil(t, err)
+		assert.Equal(t, http.StatusForbidden, err.Status)
 	})
 
 	t.Run("keuangan cannot access draft program", func(t *testing.T) {
 		err := validateProgramScopeAccess(keuUser, &models.Program{DivisionID: divA, Status: "draft"})
-		if err == nil || err.Status != http.StatusForbidden {
-			t.Fatalf("expected 403 Forbidden, got %+v", err)
-		}
+		require.NotNil(t, err)
+		assert.Equal(t, http.StatusForbidden, err.Status)
 	})
 
 	t.Run("keuangan can access approved program", func(t *testing.T) {
-		if err := validateProgramScopeAccess(keuUser, &models.Program{DivisionID: divA, Status: "approved"}); err != nil {
-			t.Fatalf("unexpected error: %+v", err)
-		}
+		assert.Nil(t, validateProgramScopeAccess(keuUser, &models.Program{DivisionID: divA, Status: "approved"}))
 	})
 }
 
 func TestParseFormatAndArchivedParams(t *testing.T) {
-	if f, err := parseFormatParam(""); err != nil || f != FormatJSON {
-		t.Fatalf("empty format should default to json, got %q err=%v", f, err)
-	}
-	if f, err := parseFormatParam("XLSX"); err != nil || f != FormatXLSX {
-		t.Fatalf("XLSX format should parse to xlsx, got %q err=%v", f, err)
-	}
-	if f, err := parseFormatParam("pdf"); err != nil || f != FormatPDF {
-		t.Fatalf("pdf format should parse to pdf, got %q err=%v", f, err)
-	}
-	if _, err := parseFormatParam("csv"); err == nil {
-		t.Fatalf("expected error for unsupported format csv")
-	}
+	f, err := parseFormatParam("")
+	require.NoError(t, err)
+	assert.Equal(t, FormatJSON, f)
 
-	if inc, err := parseIncludeArchivedParam(""); err != nil || inc != false {
-		t.Fatalf("empty include_archived should default false")
-	}
-	if inc, err := parseIncludeArchivedParam("true"); err != nil || inc != true {
-		t.Fatalf("true include_archived should parse true")
-	}
-	if _, err := parseIncludeArchivedParam("yes"); err == nil {
-		t.Fatalf("expected error for invalid include_archived")
-	}
+	f, err = parseFormatParam("XLSX")
+	require.NoError(t, err)
+	assert.Equal(t, FormatXLSX, f)
+
+	f, err = parseFormatParam("pdf")
+	require.NoError(t, err)
+	assert.Equal(t, FormatPDF, f)
+
+	_, err = parseFormatParam("csv")
+	assert.Error(t, err)
+
+	inc, err := parseIncludeArchivedParam("")
+	require.NoError(t, err)
+	assert.False(t, inc)
+
+	inc, err = parseIncludeArchivedParam("true")
+	require.NoError(t, err)
+	assert.True(t, inc)
+
+	_, err = parseIncludeArchivedParam("yes")
+	assert.Error(t, err)
 }
 
-func TestSumProgramBudgetsInt64(t *testing.T) {
+func TestSumProgramBudgetsAndCalcPercent(t *testing.T) {
 	budgets := []models.ProgramBudget{
-		{TotalAmount: 1500000000},
-		{TotalAmount: 2750000000},
-		{TotalAmount: 125000000},
+		{TotalAmount: 1_500_000_000},
+		{TotalAmount: 2_750_000_000},
+		{TotalAmount: 125_000_000},
 	}
-	got := sumProgramBudgets(budgets)
-	want := int64(4375000000)
-	if got != want {
-		t.Fatalf("sumProgramBudgets() = %d, want %d", got, want)
-	}
+	assert.Equal(t, int64(4_375_000_000), sumProgramBudgets(budgets))
+	assert.Equal(t, float64(0), calcPercent(100, 0))
+	assert.Equal(t, 80.5, calcPercent(805, 1000))
 }

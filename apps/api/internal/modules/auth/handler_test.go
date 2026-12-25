@@ -6,6 +6,8 @@ import (
 	"testing"
 
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func strPtr(s string) *string {
@@ -42,9 +44,7 @@ func TestResolveLoginIdentifier(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := resolveLoginIdentifier(tc.req); got != tc.want {
-				t.Fatalf("resolveLoginIdentifier() = %q, want %q", got, tc.want)
-			}
+			assert.Equal(t, tc.want, resolveLoginIdentifier(tc.req))
 		})
 	}
 }
@@ -56,70 +56,47 @@ func TestValidateNewPassword(t *testing.T) {
 		confirm string
 		wantErr bool
 	}{
-		{
-			name:    "valid alphanumeric password matching confirmation",
-			newPw:   "Progshol2026!",
-			confirm: "Progshol2026!",
-			wantErr: false,
-		},
-		{
-			name:    "too short",
-			newPw:   "Abc1234",
-			confirm: "Abc1234",
-			wantErr: true,
-		},
-		{
-			name:    "missing digits",
-			newPw:   "ProgsholOnly",
-			confirm: "ProgsholOnly",
-			wantErr: true,
-		},
-		{
-			name:    "missing letters",
-			newPw:   "12345678",
-			confirm: "12345678",
-			wantErr: true,
-		},
-		{
-			name:    "exceeds 72 bytes bcrypt limit",
-			newPw:   strings.Repeat("a", 70) + "123",
-			confirm: strings.Repeat("a", 70) + "123",
-			wantErr: true,
-		},
-		{
-			name:    "confirmation mismatch",
-			newPw:   "Progshol2026",
-			confirm: "Progshol2027",
-			wantErr: true,
-		},
+		{"valid alphanumeric password matching confirmation", "Progshol2026!", "Progshol2026!", false},
+		{"too short", "Abc1234", "Abc1234", true},
+		{"missing digits", "ProgsholOnly", "ProgsholOnly", true},
+		{"missing letters", "12345678", "12345678", true},
+		{"exceeds 72 bytes bcrypt limit", strings.Repeat("a", 70) + "123", strings.Repeat("a", 70) + "123", true},
+		{"confirmation mismatch", "Progshol2026", "Progshol2027", true},
 	}
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			got := validateNewPassword(tc.newPw, tc.confirm)
-			if tc.wantErr && got == "" {
-				t.Fatalf("expected validation error, got empty string")
-			}
-			if !tc.wantErr && got != "" {
-				t.Fatalf("expected no error, got %q", got)
+			if tc.wantErr {
+				assert.NotEmpty(t, got)
+			} else {
+				assert.Empty(t, got)
 			}
 		})
 	}
 }
 
-func TestAuditMetadataNeverContainsPassword(t *testing.T) {
+func TestAuditMetadataAndUserJSONNeverLeakPassword(t *testing.T) {
 	user := models.User{
 		ID:           "user-1",
+		Name:         "Admin Progshol",
 		Email:        "admin@progshol.local",
 		Username:     strPtr("admin"),
 		PasswordHash: "$2a$10$supersecrethashvalue",
 		Role:         models.Role{Code: "admin"},
 	}
 
+	// Pastikan models.User tidak pernah menserialisasi password_hash (AGENTS.md §3.6)
+	userRaw, err := json.Marshal(user)
+	require.NoError(t, err)
+	assert.NotContains(t, strings.ToLower(string(userRaw)), "password")
+	assert.NotContains(t, string(userRaw), "supersecrethashvalue")
+
 	loginMeta := buildLoginAuditMetadata(user, "admin")
-	if loginMeta["login_via"] != "username" {
-		t.Fatalf("expected login_via=username, got %v", loginMeta["login_via"])
-	}
+	assert.Equal(t, "username", loginMeta["login_via"])
+
+	loginEmailMeta := buildLoginAuditMetadata(user, "admin@progshol.local")
+	assert.Equal(t, "email", loginEmailMeta["login_via"])
 
 	pwMeta := buildPasswordChangedAuditMetadata(user)
 
@@ -128,12 +105,9 @@ func TestAuditMetadataNeverContainsPassword(t *testing.T) {
 		"password": pwMeta,
 	} {
 		raw, err := json.Marshal(payload)
-		if err != nil {
-			t.Fatalf("failed to marshal %s metadata: %v", name, err)
-		}
+		require.NoError(t, err)
 		text := strings.ToLower(string(raw))
-		if strings.Contains(text, "password") || strings.Contains(text, "supersecrethashvalue") {
-			t.Fatalf("%s audit metadata must not contain password fields or hashes: %s", name, text)
-		}
+		assert.NotContains(t, text, "password", "%s metadata tidak boleh mengandung password", name)
+		assert.NotContains(t, text, "supersecrethashvalue", "%s metadata tidak boleh mengandung hash", name)
 	}
 }

@@ -196,7 +196,7 @@ func (h *Handler) GetExecutiveSummary(c *gin.Context) {
 	if len(programs) == 0 {
 		resp := emptyDashboardResponse(selectedWorkYear)
 		if user.Role.Code == "admin" {
-			resp["recent_activities"] = h.fetchRecentActivities(8)
+			setDashboardRecentActivities(resp, h.fetchRecentActivities(8))
 		}
 		c.JSON(http.StatusOK, resp)
 		return
@@ -439,6 +439,12 @@ func (h *Handler) fetchRecentActivities(limit int) []AuditLogResponse {
 		Limit(limit).
 		Find(&logs)
 	return toAuditLogResponses(logs)
+}
+
+func setDashboardRecentActivities(resp gin.H, activities []AuditLogResponse) {
+	if data, ok := resp["data"].(gin.H); ok {
+		data["recent_activities"] = activities
+	}
 }
 
 func emptyDashboardResponse(wy *models.WorkYear) gin.H {

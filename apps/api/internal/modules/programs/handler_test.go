@@ -4,10 +4,49 @@ import (
 	"testing"
 
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func strPtr(s string) *string {
 	return &s
+}
+
+func TestPopulateTotalBudgetInt64(t *testing.T) {
+	p := &models.Program{
+		Budgets: []models.ProgramBudget{
+			{Quantity: 50, UnitPrice: 150_000, TotalAmount: 7_500_000},
+			{Quantity: 1000, UnitPrice: 2_500_000, TotalAmount: 2_500_000_000},
+		},
+	}
+	populateTotalBudget(p)
+	assert.Equal(t, int64(2_507_500_000), p.TotalBudget)
+
+	empty := &models.Program{}
+	populateTotalBudget(empty)
+	assert.Equal(t, int64(0), empty.TotalBudget)
+}
+
+func TestCanViewProgram(t *testing.T) {
+	divOwner := "div-penerobos"
+	divSupport := "div-ppg"
+	divOther := "div-muda"
+
+	prog := &models.Program{
+		ID:         "prog-1",
+		DivisionID: divOwner,
+		SupportingDivisions: []models.ProgramSupportingDivision{
+			{DivisionID: divSupport},
+		},
+	}
+
+	assert.True(t, canViewProgram(&models.User{Role: models.Role{Code: "admin"}}, prog))
+	assert.True(t, canViewProgram(&models.User{Role: models.Role{Code: "keimaman"}}, prog))
+	assert.True(t, canViewProgram(&models.User{Role: models.Role{Code: "keuangan"}}, prog))
+	assert.True(t, canViewProgram(&models.User{Role: models.Role{Code: "divisi"}, DivisionID: strPtr(divOwner)}, prog))
+	assert.True(t, canViewProgram(&models.User{Role: models.Role{Code: "divisi"}, DivisionID: strPtr(divSupport)}, prog))
+	assert.False(t, canViewProgram(&models.User{Role: models.Role{Code: "divisi"}, DivisionID: strPtr(divOther)}, prog))
+	assert.False(t, canViewProgram(&models.User{Role: models.Role{Code: "divisi"}, DivisionID: nil}, prog))
 }
 
 func TestCanMutateProgram(t *testing.T) {
@@ -49,7 +88,7 @@ func TestCanMutateProgram(t *testing.T) {
 			want:    true,
 		},
 		{
-			name:    "divisi supporting division cannot mutate program",
+			name:    "divisi supporting division cannot mutate program (BR-02)",
 			user:    &models.User{ID: "user-div-b", Role: models.Role{Code: "divisi"}, DivisionID: strPtr(divB)},
 			program: programDivA,
 			want:    false,
@@ -82,9 +121,7 @@ func TestCanMutateProgram(t *testing.T) {
 
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
-			if got := canMutateProgram(tc.user, tc.program); got != tc.want {
-				t.Fatalf("canMutateProgram() = %v, want %v", got, tc.want)
-			}
+			assert.Equal(t, tc.want, canMutateProgram(tc.user, tc.program))
 		})
 	}
 }
@@ -92,35 +129,33 @@ func TestCanMutateProgram(t *testing.T) {
 func TestParseArchivedFilter(t *testing.T) {
 	t.Run("defaults empty string to false", func(t *testing.T) {
 		val, err := parseArchivedFilter("")
-		if err != nil || val == nil || *val != false {
-			t.Fatalf("expected false without error, got val=%v err=%v", val, err)
-		}
+		require.NoError(t, err)
+		require.NotNil(t, val)
+		assert.False(t, *val)
 	})
 
 	t.Run("parses false", func(t *testing.T) {
 		val, err := parseArchivedFilter("false")
-		if err != nil || val == nil || *val != false {
-			t.Fatalf("expected false without error, got val=%v err=%v", val, err)
-		}
+		require.NoError(t, err)
+		require.NotNil(t, val)
+		assert.False(t, *val)
 	})
 
 	t.Run("parses true", func(t *testing.T) {
-		val, err := parseArchivedFilter("true")
-		if err != nil || val == nil || *val != true {
-			t.Fatalf("expected true without error, got val=%v err=%v", val, err)
-		}
+		val, err := parseArchivedFilter("TRUE")
+		require.NoError(t, err)
+		require.NotNil(t, val)
+		assert.True(t, *val)
 	})
 
 	t.Run("parses all as nil pointer", func(t *testing.T) {
 		val, err := parseArchivedFilter("all")
-		if err != nil || val != nil {
-			t.Fatalf("expected nil without error, got val=%v err=%v", val, err)
-		}
+		require.NoError(t, err)
+		assert.Nil(t, val)
 	})
 
 	t.Run("rejects invalid value", func(t *testing.T) {
-		if _, err := parseArchivedFilter("archived"); err == nil {
-			t.Fatalf("expected error for invalid archived filter")
-		}
+		_, err := parseArchivedFilter("archived")
+		assert.Error(t, err)
 	})
 }

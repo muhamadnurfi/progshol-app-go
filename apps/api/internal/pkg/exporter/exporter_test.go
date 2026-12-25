@@ -7,6 +7,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 	"github.com/xuri/excelize/v2"
 )
 
@@ -25,22 +27,17 @@ func TestFormatRupiah(t *testing.T) {
 	}
 
 	for _, tc := range tests {
-		if got := FormatRupiah(tc.in); got != tc.want {
-			t.Errorf("FormatRupiah(%d) = %q, want %q", tc.in, got, tc.want)
-		}
+		assert.Equal(t, tc.want, FormatRupiah(tc.in))
 	}
 }
 
 func TestBuildFilename(t *testing.T) {
 	ts := time.Date(2026, 12, 25, 8, 30, 0, 0, time.UTC) // 15:30 WIB
 	got := BuildFilename("laporan-program", "Tahun 2026 / Divisi!", ts, "xlsx")
-	want := "progshol-laporan-program-tahun-2026-divisi-20261225-1530.xlsx"
-	if got != want {
-		t.Fatalf("BuildFilename() = %q, want %q", got, want)
-	}
+	assert.Equal(t, "progshol-laporan-program-tahun-2026-divisi-20261225-1530.xlsx", got)
 }
 
-func TestGenerateXLSXAndPDF(t *testing.T) {
+func TestGenerateXLSXAndPDF_Smoke(t *testing.T) {
 	doc := ReportDocument{
 		Title:       "Laporan Program Amal Solih",
 		Subtitle:    "Rekapitulasi Program & Anggaran",
@@ -103,29 +100,49 @@ func TestGenerateXLSXAndPDF(t *testing.T) {
 		},
 	}
 
-	xlsxBytes, err := GenerateXLSX(doc)
-	if err != nil {
-		t.Fatalf("GenerateXLSX() error = %v", err)
-	}
-	if len(xlsxBytes) < 4 || !bytes.Equal(xlsxBytes[:2], []byte("PK")) {
-		t.Fatalf("expected valid zip/xlsx header PK, got len=%d", len(xlsxBytes))
-	}
+	var xlsxBytes []byte
+	var err error
+	require.NotPanics(t, func() {
+		xlsxBytes, err = GenerateXLSX(doc)
+	})
+	require.NoError(t, err)
+	require.Greater(t, len(xlsxBytes), 100)
+	assert.True(t, bytes.HasPrefix(xlsxBytes, []byte("PK")), "XLSX harus memiliki ZIP magic header PK")
 
 	wb, err := excelize.OpenReader(bytes.NewReader(xlsxBytes))
-	if err != nil {
-		t.Fatalf("excelize.OpenReader() error = %v", err)
-	}
+	require.NoError(t, err)
 	defer func() { _ = wb.Close() }()
 
-	if sheets := wb.GetSheetList(); len(sheets) != 2 {
-		t.Fatalf("expected 2 sheets, got %d (%v)", len(sheets), sheets)
+	sheets := wb.GetSheetList()
+	assert.Len(t, sheets, 2)
+
+	var pdfBytes []byte
+	require.NotPanics(t, func() {
+		pdfBytes, err = GeneratePDF(doc)
+	})
+	require.NoError(t, err)
+	require.Greater(t, len(pdfBytes), 100)
+	assert.True(t, strings.HasPrefix(string(pdfBytes), "%PDF-"), "PDF harus memiliki magic header %PDF-")
+	assert.Contains(t, string(pdfBytes), "%%EOF")
+}
+
+func TestGenerateXLSXAndPDF_EmptyDocumentNoPanic(t *testing.T) {
+	emptyDoc := ReportDocument{
+		Title:       "Laporan Kosong",
+		GeneratedAt: time.Date(2026, 12, 25, 15, 30, 0, 0, WIBZone),
+		GeneratedBy: "Sistem",
+		Sections:    nil,
 	}
 
-	pdfBytes, err := GeneratePDF(doc)
-	if err != nil {
-		t.Fatalf("GeneratePDF() error = %v", err)
-	}
-	if !strings.HasPrefix(string(pdfBytes), "%PDF-") {
-		t.Fatalf("expected valid %%PDF- header, got prefix %q", string(pdfBytes[:minInt(len(pdfBytes), 12)]))
-	}
+	require.NotPanics(t, func() {
+		xlsxBytes, err := GenerateXLSX(emptyDoc)
+		require.NoError(t, err)
+		assert.True(t, bytes.HasPrefix(xlsxBytes, []byte("PK")))
+	})
+
+	require.NotPanics(t, func() {
+		pdfBytes, err := GeneratePDF(emptyDoc)
+		require.NoError(t, err)
+		assert.True(t, strings.HasPrefix(string(pdfBytes), "%PDF-"))
+	})
 }
