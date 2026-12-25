@@ -2,9 +2,13 @@ package auth
 
 import (
 	"encoding/json"
+	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 
+	"github.com/gin-gonic/gin"
+	"github.com/muhamadnurfi/progshol-app/api/internal/config"
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -110,4 +114,68 @@ func TestAuditMetadataAndUserJSONNeverLeakPassword(t *testing.T) {
 		assert.NotContains(t, text, "password", "%s metadata tidak boleh mengandung password", name)
 		assert.NotContains(t, text, "supersecrethashvalue", "%s metadata tidak boleh mengandung hash", name)
 	}
+}
+
+func TestResolveSessionLifetime(t *testing.T) {
+	t.Run("remember_me true yields 7 day JWT and persistent cookie Max-Age", func(t *testing.T) {
+		dur, maxAge := resolveSessionLifetime(true)
+		assert.Equal(t, 7*24*time.Hour, dur)
+		assert.Equal(t, 604800, maxAge)
+	})
+
+	t.Run("remember_me false yields 12 hour JWT and session cookie (maxAge 0)", func(t *testing.T) {
+		dur, maxAge := resolveSessionLifetime(false)
+		assert.Equal(t, 12*time.Hour, dur)
+		assert.Equal(t, 0, maxAge)
+	})
+}
+
+func TestSetAuthCookieRememberMeBehavior(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+
+	t.Run("persistent cookie in development when remember_me is true", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		h := NewHandler(nil, &config.Config{AppEnv: "development"})
+
+		_, maxAge := resolveSessionLifetime(true)
+		h.setAuthCookie(c, "jwt-token-value", maxAge)
+
+		cookieHeader := w.Header().Get("Set-Cookie")
+		assert.Contains(t, cookieHeader, "access_token=jwt-token-value")
+		assert.Contains(t, cookieHeader, "Max-Age=604800")
+		assert.Contains(t, cookieHeader, "HttpOnly")
+		assert.Contains(t, cookieHeader, "SameSite=Lax")
+		assert.NotContains(t, cookieHeader, "Secure")
+	})
+
+	t.Run("session cookie without Max-Age or Expires when remember_me is false", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		h := NewHandler(nil, &config.Config{AppEnv: "production"})
+
+		_, maxAge := resolveSessionLifetime(false)
+		h.setAuthCookie(c, "jwt-session-value", maxAge)
+
+		cookieHeader := w.Header().Get("Set-Cookie")
+		assert.Contains(t, cookieHeader, "access_token=jwt-session-value")
+		assert.NotContains(t, cookieHeader, "Max-Age=")
+		assert.NotContains(t, cookieHeader, "Expires=")
+		assert.Contains(t, cookieHeader, "HttpOnly")
+		assert.Contains(t, cookieHeader, "Secure")
+		assert.Contains(t, cookieHeader, "SameSite=None")
+	})
+
+	t.Run("logout clears cookie with Max-Age=0", func(t *testing.T) {
+		w := httptest.NewRecorder()
+		c, _ := gin.CreateTestContext(w)
+		h := NewHandler(nil, &config.Config{AppEnv: "development"})
+
+		h.setAuthCookie(c, "", -1)
+
+		cookieHeader := w.Header().Get("Set-Cookie")
+		assert.Contains(t, cookieHeader, "access_token=;")
+		assert.Contains(t, cookieHeader, "Max-Age=0")
+		assert.Contains(t, cookieHeader, "HttpOnly")
+	})
 }

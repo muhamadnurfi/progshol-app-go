@@ -17,7 +17,11 @@ import (
 	"gorm.io/gorm"
 )
 
-const genericLoginError = "Email/username atau password salah"
+const (
+	genericLoginError         = "Email/username atau password salah"
+	standardSessionDuration   = 12 * time.Hour
+	rememberedSessionDuration = 7 * 24 * time.Hour
+)
 
 type Handler struct {
 	db  *gorm.DB
@@ -32,6 +36,16 @@ type loginRequest struct {
 	Identifier string `json:"identifier"`
 	Email      string `json:"email"` // Kompatibilitas mundur klien/skrip lama
 	Password   string `json:"password" binding:"required"`
+	RememberMe bool   `json:"remember_me"`
+}
+
+func resolveSessionLifetime(rememberMe bool) (tokenDuration time.Duration, cookieMaxAge int) {
+	if rememberMe {
+		return rememberedSessionDuration, int(rememberedSessionDuration.Seconds())
+	}
+	// cookieMaxAge = 0 membuat session cookie (tanpa Max-Age/Expires) agar berakhir saat browser ditutup,
+	// sementara JWT tetap dibatasi 12 jam sebagai batas keras keamanan.
+	return standardSessionDuration, 0
 }
 
 type changePasswordRequest struct {
@@ -168,14 +182,14 @@ func (h *Handler) Login(c *gin.Context) {
 		return
 	}
 
-	tokenDuration := 24 * time.Hour
+	tokenDuration, cookieMaxAge := resolveSessionLifetime(req.RememberMe)
 	token, err := jwtpkg.GenerateToken(h.cfg.JWTSecret, user.ID, user.Email, user.Role.Code, user.DivisionID, tokenDuration)
 	if err != nil {
 		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal membuat sesi login"})
 		return
 	}
 
-	h.setAuthCookie(c, token, int(tokenDuration.Seconds()))
+	h.setAuthCookie(c, token, cookieMaxAge)
 
 	c.Set(middleware.AuthUserKey, &jwtpkg.Claims{
 		UserID:     user.ID,
