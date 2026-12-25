@@ -5,8 +5,8 @@
 | Informasi       | Detail                                          |
 | --------------- | ----------------------------------------------- |
 | Nama Produk     | Progshol                                        |
-| Versi Dokumen   | 3.0                                             |
-| Status          | Final — Modern Full-Stack Edition               |
+| Versi Dokumen   | 3.1                                             |
+| Status          | Aktif — Modul 1–7 SELESAI                       |
 | Jenis Aplikasi  | Web-Based Annual Work Program Management System |
 | Target Pengguna | Satu organisasi                                 |
 | Bahasa Utama    | Bahasa Indonesia                                |
@@ -126,7 +126,7 @@ Hak akses:
 - Mengatur konfigurasi sistem.
 - Melihat seluruh program amal solih.
 - Melihat seluruh anggaran dan laporan.
-- Melihat audit log.
+- Melihat audit log / Audit Trail (akses khusus role `admin`).
 - Mengelola pengarsipan program.
 
 Admin tidak otomatis memiliki kewenangan menyetujui program atau revisi anggaran.
@@ -150,6 +150,8 @@ Hak akses:
 - Melihat laporan program amal solih dan anggaran.
 
 Keimaman tidak diperbolehkan menyetujui pengajuan program atau revisi anggaran miliknya sendiri.
+
+Keimaman tidak memiliki akses ke Audit Trail (`GET /api/v1/audit-logs`, halaman `/audit-logs`, menu sidebar Audit Trail, maupun widget aktivitas terbaru); fitur Audit Trail bersifat **khusus role `admin`**.
 
 ### 3.1.3 Keuangan
 
@@ -205,7 +207,7 @@ User Divisi tidak dapat mengakses atau mengubah program milik divisi lain kecual
 | Mencatat realisasi            | Sesuai permission | Tidak             | Ya                | Tidak           |
 | Mengubah progres              | Sesuai permission | Monitoring        | Tidak             | Program sendiri |
 | Mengisi evaluasi              | Sesuai permission | Monitoring        | Tidak             | Program sendiri |
-| Melihat audit log             | Ya                | Sesuai permission | Sesuai permission | Tidak           |
+| Melihat audit log (Audit Trail) | Ya (Khusus Admin) | Tidak             | Tidak             | Tidak           |
 
 ## 3.3 Ketentuan Otorisasi
 
@@ -224,23 +226,37 @@ Ketentuan:
 
 # 4. Modul Utama Aplikasi
 
-| Modul                | Endpoint API Utama               | Halaman UI            |
-| -------------------- | -------------------------------- | --------------------- |
-| Authentication       | `/api/v1/auth/*`                 | Login, Profile        |
-| User Management      | `/api/v1/users/*`                | Admin / Users         |
-| Division Management  | `/api/v1/divisions/*`            | Admin / Divisions     |
-| Work Year Management | `/api/v1/work-years/*`           | Admin / Work Years    |
-| Dashboard            | `/api/v1/dashboard/*`            | Dashboard             |
-| Program Management   | `/api/v1/programs/*`             | Programs              |
-| Program Approval     | `/api/v1/approvals/*`            | Approvals             |
-| Budget Management    | `/api/v1/budgets/*`              | Budgets               |
-| Budget Revision      | `/api/v1/budget-revisions/*`     | Budget Revisions      |
-| Finance Review       | `/api/v1/finance/reviews/*`      | Finance / Reviews     |
-| Finance Transactions | `/api/v1/finance/transactions/*` | Finance / Realization |
-| Program Monitoring   | `/api/v1/monitoring/*`           | Monitoring            |
-| Program Evaluation   | `/api/v1/evaluations/*`          | Evaluations           |
-| Reports              | `/api/v1/reports/*`              | Reports               |
-| Audit Log            | `/api/v1/audit-logs/*`           | Admin / Audit Logs    |
+## Status Implementasi Modul Saat Ini (Modul 1–7)
+
+| Modul   | Cakupan Implementasi                                                   | Endpoint API Utama                                                                                                                | Halaman UI                               | Status      |
+| ------- | ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- | ----------- |
+| Modul 1 | Fondasi, Autentikasi & Master Data Admin (Users, Divisions, Work Years) | `/api/v1/auth/*`, `/api/v1/admin/*`                                                                                               | `/login`, `/admin`                       | **SELESAI** |
+| Modul 2 | Manajemen Program Amal Solih & Rincian Anggaran                        | `/api/v1/programs/*`                                                                                                              | `/programs`, `/programs/$id`             | **SELESAI** |
+| Modul 3 | Persetujuan Keimaman & Pemeriksaan Anggaran Keuangan                   | `/api/v1/approvals/*`, `/api/v1/programs/:id/approvals`, `/api/v1/finance/reviews/*`, `/api/v1/programs/:id/budget-reviews`       | `/approvals`, `/finance/reviews`         | **SELESAI** |
+| Modul 4 | Revisi Anggaran (JSONB Snapshot, Review Keuangan, Approval Keimaman)   | `/api/v1/budget-revisions/*`, `/api/v1/programs/:id/budget-revisions`                                                             | `/budget-revisions`                      | **SELESAI** |
+| Modul 5 | Realisasi & Transaksi Pengeluaran Keuangan                             | `/api/v1/finance/realizations/*`, `/api/v1/finance/transactions/*`, `/api/v1/programs/:id/budget-summary`, `/api/v1/programs/:id/budget-transactions` | `/finance/transactions`                  | **SELESAI** |
+| Modul 6 | Monitoring Progres & Evaluasi Akhir Program                            | `/api/v1/monitoring/*`, `/api/v1/programs/:id/progress`, `/api/v1/programs/:id/evaluation`                                        | `/monitoring`                            | **SELESAI** |
+| Modul 7 | Dashboard Eksekutif & Audit Trail (Audit Trail khusus `admin`)         | `/api/v1/dashboard/executive`, `/api/v1/audit-logs`                                                                               | `/`, `/audit-logs`                       | **SELESAI** |
+
+### Pemetaan Sub-Modul Produk
+
+| Modul                | Endpoint API Utama                                   | Halaman UI                  | Status      |
+| -------------------- | ---------------------------------------------------- | --------------------------- | ----------- |
+| Authentication       | `/api/v1/auth/*`                                     | Login (`/login`)            | **SELESAI** |
+| User Management      | `/api/v1/admin/users/*`                              | Admin (`/admin`)            | **SELESAI** |
+| Division Management  | `/api/v1/admin/divisions/*`                          | Admin (`/admin`)            | **SELESAI** |
+| Work Year Management | `/api/v1/admin/work-years/*`                         | Admin (`/admin`)            | **SELESAI** |
+| Dashboard            | `/api/v1/dashboard/executive`                        | Dashboard Eksekutif (`/`)   | **SELESAI** |
+| Program Management   | `/api/v1/programs/*`                                 | Programs (`/programs`)      | **SELESAI** |
+| Program Approval     | `/api/v1/approvals/*`, `/api/v1/programs/:id/approvals` | Approvals (`/approvals`) | **SELESAI** |
+| Budget Management    | `/api/v1/programs/*` (rincian & ringkasan anggaran)  | Programs (`/programs/$id`)  | **SELESAI** |
+| Budget Revision      | `/api/v1/budget-revisions/*`                         | Budget Revisions (`/budget-revisions`) | **SELESAI** |
+| Finance Review       | `/api/v1/finance/reviews/*`                          | Finance Reviews (`/finance/reviews`)   | **SELESAI** |
+| Finance Transactions | `/api/v1/finance/transactions/*`, `/api/v1/finance/realizations/*` | Finance Realization (`/finance/transactions`) | **SELESAI** |
+| Program Monitoring   | `/api/v1/monitoring/*`, `/api/v1/programs/:id/progress`   | Monitoring (`/monitoring`) | **SELESAI** |
+| Program Evaluation   | `/api/v1/monitoring/evaluations`, `/api/v1/programs/:id/evaluation` | Monitoring & Evaluasi (`/monitoring`) | **SELESAI** |
+| Reports              | `/api/v1/reports/*`                                  | Reports (Ekspor Excel/PDF)  | Belum Dimulai |
+| Audit Log (Khusus Admin) | `/api/v1/audit-logs`                             | Audit Trail (`/audit-logs`) | **SELESAI** |
 
 Endpoint API harus menggunakan konvensi RESTful yang konsisten.
 
@@ -283,8 +299,8 @@ Dashboard menampilkan informasi ringkas berdasarkan role dan permission pengguna
 - Total anggaran disetujui.
 - Total realisasi.
 - Ringkasan program per divisi.
-- Aktivitas terbaru.
-- Ringkasan audit log.
+- Aktivitas terbaru (khusus role `admin`).
+- Ringkasan audit log (khusus role `admin`).
 
 ### Dashboard Keimaman
 
@@ -621,6 +637,11 @@ Audit log mencatat aktivitas penting dalam aplikasi.
 `before_data` dan `after_data` menggunakan JSONB.
 
 Audit log bersifat append-only dan tidak dapat diubah atau dihapus melalui aplikasi.
+
+### Hak Akses Audit Trail
+
+- Akses Audit Trail (`GET /api/v1/audit-logs`, halaman `/audit-logs`, menu sidebar Audit Trail, serta widget aktivitas terbaru di dashboard) bersifat **KHUSUS role `admin`**.
+- Role `keimaman`, `keuangan`, dan `divisi` tidak memiliki akses ke endpoint maupun tampilan Audit Trail (ditegakkan melalui middleware `RequireRoles("admin")` di backend dan guard tampilan di frontend).
 
 ---
 
@@ -1114,20 +1135,20 @@ Cakupan:
 
 Pengembangan dilakukan secara bertahap untuk memastikan fondasi sistem stabil sebelum fitur bisnis kompleks diimplementasikan.
 
-| Tahap    | Fokus                        | Deliverable                                                                                                                                  |
-| -------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Stage 1  | Setup Monorepo dan Tooling   | Bun, TanStack Start, React, TypeScript, Tailwind, Aceternity UI, Gin, PostgreSQL, Biome, Vitest, Playwright, Go tooling, dan GitHub Actions. |
-| Stage 2  | Database Foundation          | Schema PostgreSQL, migrasi golang-migrate, constraints, indexes, dan seeder data awal.                                                       |
-| Stage 3  | Backend Core & Auth          | Configuration, database connection, middleware, authentication, RBAC, CRUD Users, Divisions, Work Years, dan testing.                        |
-| Stage 4  | Frontend Shell & Admin Panel | Layout responsif, login, dashboard shell, navigasi dinamis, dan halaman Admin.                                                               |
-| Stage 5  | Program Management           | CRUD program, draft, pengajuan, filter, detail program, lampiran, dan penguncian status Diajukan.                                            |
-| Stage 6  | Approval Workflow            | Approval Keimaman, Setuju/Revisi/Tolak, riwayat keputusan, dan self-approval prevention.                                                     |
-| Stage 7  | Budget Management & Revision | Rincian anggaran, perhitungan otomatis, revisi anggaran, histori, dan aktivasi anggaran baru.                                                |
-| Stage 8  | Finance Review & Realization | Pemeriksaan Keuangan, pencatatan transaksi realisasi, perhitungan sisa anggaran, dan laporan keuangan dasar.                                 |
-| Stage 9  | Monitoring & Evaluation      | Progres program, kendala, dokumentasi, penyelesaian program, dan evaluasi.                                                                   |
-| Stage 10 | Dashboard, Reports & Audit   | Dashboard per role, laporan, ekspor Excel/PDF, dan viewer audit log.                                                                         |
-| Stage 11 | E2E Testing & Security       | Vitest, Go integration tests, Playwright E2E, RBAC audit, dan security checks.                                                               |
-| Stage 12 | Deployment & Go-Live         | Konfigurasi production, managed PostgreSQL, file storage, CI/CD, migrasi data, dan UAT organisasi.                                           |
+| Tahap    | Fokus                        | Deliverable                                                                                                                                  | Status                              |
+| -------- | ---------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- |
+| Stage 1  | Setup Monorepo dan Tooling   | Bun, TanStack Start, React, TypeScript, Tailwind, Aceternity UI, Gin, PostgreSQL, Biome, Vitest, Playwright, Go tooling, dan GitHub Actions. | **SELESAI** (Modul 1)               |
+| Stage 2  | Database Foundation          | Schema PostgreSQL, migrasi golang-migrate, constraints, indexes, dan seeder data awal.                                                       | **SELESAI** (Modul 1)               |
+| Stage 3  | Backend Core & Auth          | Configuration, database connection, middleware, authentication, RBAC, CRUD Users, Divisions, Work Years, dan testing.                        | **SELESAI** (Modul 1)               |
+| Stage 4  | Frontend Shell & Admin Panel | Layout responsif, login, dashboard shell, navigasi dinamis, dan halaman Admin.                                                               | **SELESAI** (Modul 1)               |
+| Stage 5  | Program Management           | CRUD program, draft, pengajuan, filter, detail program, lampiran, dan penguncian status Diajukan.                                            | **SELESAI** (Modul 2)               |
+| Stage 6  | Approval Workflow            | Approval Keimaman, Setuju/Revisi/Tolak, riwayat keputusan, dan self-approval prevention.                                                     | **SELESAI** (Modul 3)               |
+| Stage 7  | Budget Management & Revision | Rincian anggaran, perhitungan otomatis, revisi anggaran, histori, dan aktivasi anggaran baru.                                                | **SELESAI** (Modul 2 & Modul 4)     |
+| Stage 8  | Finance Review & Realization | Pemeriksaan Keuangan, pencatatan transaksi realisasi, perhitungan sisa anggaran, dan laporan keuangan dasar.                                 | **SELESAI** (Modul 3 & Modul 5)     |
+| Stage 9  | Monitoring & Evaluation      | Progres program, kendala, dokumentasi, penyelesaian program, dan evaluasi.                                                                   | **SELESAI** (Modul 6)               |
+| Stage 10 | Dashboard, Reports & Audit   | Dashboard eksekutif & viewer audit trail (khusus Admin) **SELESAI** (Modul 7); laporan & ekspor Excel/PDF menyusul.                          | **SEBAGIAN SELESAI** (Modul 7 Selesai) |
+| Stage 11 | E2E Testing & Security       | Vitest, Go integration tests, Playwright E2E, RBAC audit, dan security checks.                                                               | Belum Dimulai                       |
+| Stage 12 | Deployment & Go-Live         | Konfigurasi production, managed PostgreSQL, file storage, CI/CD, migrasi data, dan UAT organisasi.                                           | Belum Dimulai                       |
 
 Setiap stage harus memiliki acceptance criteria tersendiri dan tidak boleh dianggap selesai hanya karena UI sudah dibuat.
 
@@ -1231,7 +1252,7 @@ Jika terdapat ketidakjelasan atau konflik antarspesifikasi, AI Coding Agent haru
 
 **End of Document**
 
-Version: 3.0  
+Version: 3.1  
 Product: Progshol  
 Document Type: Product Requirement Document  
-Status: Final — Modern Full-Stack Edition
+Status: Aktif — Modul 1–7 SELESAI
