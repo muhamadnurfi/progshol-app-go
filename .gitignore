@@ -21,3 +21,6 @@ cookies.txt
 # OS & Editor
 .DS_Store
 Thumbs.db
+
+# Local AI agent skills (third-party tooling)
+.agent/skills/
