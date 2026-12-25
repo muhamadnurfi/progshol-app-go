@@ -77,6 +77,9 @@ export function ProgramMonitoringSection({
   const meta = progressRes?.meta;
   const evaluation = evalRes?.data ?? null;
 
+  const isWritableContext =
+    !program.is_archived && program.work_year.is_active;
+
   const canMutateProgram =
     user.role.code === "admin" ||
     (user.role.code === "divisi" && user.division_id === program.division_id);
@@ -86,21 +89,24 @@ export function ProgramMonitoringSection({
 
   const canAddProgress =
     canMutateProgram &&
-    !program.is_archived &&
+    isWritableContext &&
     (currentStatus === "approved" || currentStatus === "in_progress");
 
   const progressLocked = Boolean(meta?.progress_locked);
   const canDeleteProgress =
     canMutateProgram &&
-    !program.is_archived &&
+    isWritableContext &&
     !progressLocked &&
     (currentStatus === "approved" ||
       currentStatus === "in_progress" ||
       currentStatus === "completed");
 
   const canEvaluate =
-    (user.role.code === "keimaman" || user.role.code === "admin") &&
-    !program.is_archived &&
+    (user.role.code === "keimaman" ||
+      user.role.code === "admin" ||
+      (user.role.code === "divisi" &&
+        user.division_id === program.division_id)) &&
+    isWritableContext &&
     currentStatus === "completed";
 
   const evalDocLink = safeExternalHref(evaluation?.documentation_url);
@@ -242,8 +248,9 @@ export function ProgramMonitoringSection({
               />
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Evaluasi akhir diisi oleh Keimaman setelah Program Amal Solih
-              mencapai 100% (berstatus Selesai).
+              {!program.work_year.is_active
+                ? `Tahun Amal Solih ${program.work_year.year} bersifat read-only sehingga evaluasi akhir tidak dapat diubah.`
+                : "Evaluasi akhir diisi oleh divisi penanggung jawab (atau Keimaman/Admin) setelah Program Amal Solih mencapai 100% (berstatus Selesai)."}
             </p>
           </div>
 
@@ -278,7 +285,9 @@ export function ProgramMonitoringSection({
               <p className="text-xs text-emerald-800/90">
                 {canEvaluate
                   ? "Program Amal Solih telah mencapai 100% (Selesai). Silakan isi evaluasi akhir hasil pelaksanaan."
-                  : "Program Amal Solih telah mencapai 100% (Selesai) dan menunggu pengisian evaluasi akhir oleh akun Keimaman atau Admin."}
+                  : !program.work_year.is_active
+                    ? `Program Amal Solih telah selesai, namun Tahun Amal Solih ${program.work_year.year} bersifat read-only.`
+                    : "Program Amal Solih telah mencapai 100% (Selesai) dan menunggu pengisian evaluasi akhir oleh divisi penanggung jawab, Keimaman, atau Admin."}
               </p>
             </div>
             {canEvaluate && (

@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ClipboardCheck, Eye, Search } from "lucide-react";
+import { ClipboardCheck, Eye, Lock, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { AppShell } from "../../components/AppShell";
@@ -373,20 +373,30 @@ function FinanceReviewsContent() {
                             params={{ programId: item.id }}
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                           >
-                            <Eye className="h-3.5 w-3.5" />
+                            <Eye className="size-3.5" />
                             Detail
                           </Link>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFeedback(null);
-                              setReviewTarget(item);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-linear-to-br from-slate-900 to-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:from-slate-800 hover:to-slate-700"
-                          >
-                            <ClipboardCheck className="h-3.5 w-3.5" />
-                            Periksa
-                          </button>
+                          {!item.work_year.is_active ? (
+                            <span
+                              title="Tahun Amal Solih ini berstatus arsip/read-only"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-500"
+                            >
+                              <Lock className="size-3.5" />
+                              Read-Only
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFeedback(null);
+                                setReviewTarget(item);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg bg-linear-to-br from-slate-900 to-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:from-slate-800 hover:to-slate-700"
+                            >
+                              <ClipboardCheck className="size-3.5" />
+                              Periksa
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))

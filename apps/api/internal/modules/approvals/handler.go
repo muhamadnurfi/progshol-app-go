@@ -11,6 +11,7 @@ import (
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/audit"
 	jwtpkg "github.com/muhamadnurfi/progshol-app/api/internal/pkg/jwt"
+	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/workyear"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -39,7 +40,15 @@ var (
 	errProgramNotFound = errors.New("program tidak ditemukan")
 	errProgramArchived = errors.New("program sudah diarsipkan")
 	errInvalidStatus   = errors.New("status program tidak valid untuk keputusan")
+	errSelfApproval    = errors.New("pembuat program tidak boleh menyetujui programnya sendiri")
 )
+
+func checkSelfApproval(user *models.User, p *models.Program) error {
+	if user != nil && p != nil && p.CreatedBy == user.ID {
+		return errSelfApproval
+	}
+	return nil
+}
 
 func (h *Handler) getCurrentUser(c *gin.Context) (*models.User, error) {
 	claims, ok := c.MustGet(middleware.AuthUserKey).(*jwtpkg.Claims)
@@ -289,6 +298,12 @@ func (h *Handler) DecideProgram(c *gin.Context) {
 		if program.IsArchived {
 			return errProgramArchived
 		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
+		}
+		if err := checkSelfApproval(user, &program); err != nil {
+			return err
+		}
 		if program.Status != "submitted" {
 			return errInvalidStatus
 		}
@@ -329,6 +344,10 @@ func (h *Handler) DecideProgram(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
 		case errors.Is(txErr, errProgramArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan dan tidak dapat diproses"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
+		case errors.Is(txErr, errSelfApproval):
+			c.JSON(http.StatusForbidden, gin.H{"error": "Pembuat Program Amal Solih tidak diperbolehkan memutuskan persetujuan programnya sendiri (BR-06)"})
 		case errors.Is(txErr, errInvalidStatus):
 			c.JSON(http.StatusConflict, gin.H{"error": "Hanya Program Amal Solih berstatus Diajukan yang dapat diputuskan"})
 		default:

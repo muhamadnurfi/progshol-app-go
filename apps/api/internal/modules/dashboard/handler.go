@@ -297,7 +297,7 @@ func (h *Handler) GetExecutiveSummary(c *gin.Context) {
 		switch p.Status {
 		case "submitted":
 			kpis.PendingApprovalCount++
-			if user.Role.Code != "divisi" {
+			if user.Role.Code != "divisi" && p.CreatedBy != user.ID {
 				priorityQueue = append(priorityQueue, PriorityQueueItem{
 					Type:         "program_approval",
 					EntityID:     p.ID,
@@ -312,7 +312,7 @@ func (h *Handler) GetExecutiveSummary(c *gin.Context) {
 			}
 		case "revision":
 			kpis.RevisionNeededCount++
-			if user.Role.Code == "divisi" || user.Role.Code == "admin" {
+			if user.Role.Code == "divisi" || user.Role.Code == "admin" || (user.Role.Code == "keimaman" && p.CreatedBy == user.ID) {
 				priorityQueue = append(priorityQueue, PriorityQueueItem{
 					Type:         "program_revision",
 					EntityID:     p.ID,
@@ -344,7 +344,7 @@ func (h *Handler) GetExecutiveSummary(c *gin.Context) {
 				kpis.EvaluatedCount++
 			} else {
 				kpis.PendingEvaluationCount++
-				if user.Role.Code == "keimaman" || user.Role.Code == "admin" {
+				if user.Role.Code == "keimaman" || user.Role.Code == "admin" || (user.Role.Code == "divisi" && user.DivisionID != nil && p.DivisionID == *user.DivisionID) {
 					priorityQueue = append(priorityQueue, PriorityQueueItem{
 						Type:         "program_evaluation",
 						EntityID:     p.ID,

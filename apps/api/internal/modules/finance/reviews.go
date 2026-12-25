@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/audit"
+	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/workyear"
 	"gorm.io/gorm"
 )
 
@@ -241,6 +242,14 @@ func (h *Handler) CreateBudgetReview(c *gin.Context) {
 
 	if program.IsArchived {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan dan tidak dapat direview"})
+		return
+	}
+	if err := workyear.EnsureActive(h.db, program.WorkYearID); err != nil {
+		if errors.Is(err, workyear.ErrReadOnly) {
+			c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memverifikasi status Tahun Amal Solih"})
 		return
 	}
 	if !isReviewableStatus(program.Status) {

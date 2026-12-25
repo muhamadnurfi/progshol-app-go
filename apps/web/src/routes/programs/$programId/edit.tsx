@@ -39,7 +39,7 @@ function EditProgramPage() {
     <AppShell
       title="Edit Program Amal Solih"
       subtitle="Perbarui informasi, tim pelaksana, dan rincian anggaran sebelum diajukan"
-      allowedRoles={["admin", "divisi"]}
+      allowedRoles={["admin", "divisi", "keimaman"]}
     >
       {(user) => {
         if (loadingRefs || loadingProgram) {
@@ -57,6 +57,39 @@ function EditProgramPage() {
           return (
             <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
               Data Program Amal Solih tidak ditemukan.
+            </div>
+          );
+        }
+
+        const canMutate =
+          user.role.code === "admin" ||
+          (user.role.code === "divisi" &&
+            user.division_id === program.division_id) ||
+          (user.role.code === "keimaman" && program.created_by === user.id);
+
+        if (!canMutate) {
+          return (
+            <div className="rounded-xl border border-red-200 bg-red-50 p-6 text-sm text-red-700">
+              Anda tidak memiliki hak akses untuk mengubah Program Amal Solih
+              ini.
+            </div>
+          );
+        }
+
+        if (program.is_archived) {
+          return (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
+              Program Amal Solih ini sudah diarsipkan (read-only) dan tidak
+              dapat diubah.
+            </div>
+          );
+        }
+
+        if (!program.work_year.is_active) {
+          return (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-800">
+              Tahun Amal Solih {program.work_year.year} berstatus arsip /
+              read-only sehingga program tidak dapat diubah.
             </div>
           );
         }

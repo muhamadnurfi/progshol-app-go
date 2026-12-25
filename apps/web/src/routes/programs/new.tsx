@@ -32,13 +32,26 @@ function NewProgramPage() {
     <AppShell
       title="Buat Program Amal Solih"
       subtitle="Susun draft program baru beserta divisi pendukung, tim pelaksana, dan rincian anggaran"
-      allowedRoles={["admin", "divisi"]}
+      allowedRoles={["admin", "divisi", "keimaman"]}
     >
       {(user) => {
         if (isLoading || !refsRes?.data) {
           return (
             <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
               Memuat data referensi Tahun Amal Solih & divisi...
+            </div>
+          );
+        }
+
+        const hasActiveWorkYear = refsRes.data.work_years.some(
+          (wy) => wy.is_active,
+        );
+        if (!hasActiveWorkYear) {
+          return (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+              Belum ada Tahun Amal Solih yang berstatus aktif. Seluruh tahun
+              saat ini bersifat read-only; hubungi Admin untuk mengaktifkan
+              Tahun Amal Solih terlebih dahulu.
             </div>
           );
         }

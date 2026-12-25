@@ -149,5 +149,35 @@ func canMutateProgram(user *models.User, p *models.Program) bool {
 	if user.Role.Code == "divisi" && user.DivisionID != nil && p.DivisionID == *user.DivisionID {
 		return true
 	}
+	if user.Role.Code == "keimaman" && p.CreatedBy == user.ID {
+		return true
+	}
 	return false
+}
+
+func parseArchivedFilter(raw string) (*bool, error) {
+	switch strings.ToLower(strings.TrimSpace(raw)) {
+	case "", "false":
+		v := false
+		return &v, nil
+	case "true":
+		v := true
+		return &v, nil
+	case "all":
+		return nil, nil
+	default:
+		return nil, errors.New("Filter archived harus bernilai false, true, atau all")
+	}
+}
+
+func (h *Handler) resolveKeimamanDivisionID(user *models.User) (string, error) {
+	if user.DivisionID != nil && strings.TrimSpace(*user.DivisionID) != "" {
+		return strings.TrimSpace(*user.DivisionID), nil
+	}
+
+	var div models.Division
+	if err := h.db.Where("code = ? AND is_active = ?", "keimaman", true).First(&div).Error; err != nil {
+		return "", errors.New("Divisi Keimaman belum tersedia atau nonaktif; hubungi Admin")
+	}
+	return div.ID, nil
 }

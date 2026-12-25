@@ -11,6 +11,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/audit"
+	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/workyear"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -45,7 +46,15 @@ var (
 	errStaleBudgetSnapshot       = errors.New("snapshot komponen anggaran sudah tidak sesuai dengan data terbaru")
 	errBudgetItemHasTransactions = errors.New("komponen anggaran yang sudah memiliki realisasi transaksi tidak dapat dihapus")
 	errBudgetBelowRealization    = errors.New("anggaran komponen tidak boleh lebih kecil dari total transaksi yang sudah direalisasikan")
+	errSelfApproval              = errors.New("pengaju revisi anggaran tidak boleh memutuskan pengajuannya sendiri")
 )
+
+func checkSelfApproval(user *models.User, rev *models.BudgetRevision) error {
+	if user != nil && rev != nil && rev.RequestedBy == user.ID {
+		return errSelfApproval
+	}
+	return nil
+}
 
 type validationError struct {
 	message string
@@ -120,6 +129,9 @@ func (h *Handler) CreateRevision(c *gin.Context) {
 		}
 		if program.IsArchived {
 			return errProgramArchived
+		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
 		}
 		if !isRevisableProgramStatus(program.Status) {
 			return errProgramStatusInvalid
@@ -260,6 +272,8 @@ func (h *Handler) CreateRevision(c *gin.Context) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak mengajukan revisi anggaran untuk Program Amal Solih divisi lain"})
 		case errors.Is(txErr, errProgramArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errProgramStatusInvalid):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Revisi anggaran hanya dapat diajukan saat program berstatus Disetujui atau Berjalan"})
 		case errors.Is(txErr, errPendingRevisionExists):
@@ -313,6 +327,12 @@ func (h *Handler) DeleteRevision(c *gin.Context) {
 		if !canMutateProgram(user, &program) {
 			return errForbiddenMutate
 		}
+		if program.IsArchived {
+			return errProgramArchived
+		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
+		}
 		if rev.Status != "pending" {
 			return errRevisionAlreadyDecided
 		}
@@ -327,6 +347,10 @@ func (h *Handler) DeleteRevision(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Revisi anggaran tidak ditemukan"})
 		case errors.Is(txErr, errForbiddenMutate):
 			c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak menghapus revisi anggaran divisi lain"})
+		case errors.Is(txErr, errProgramArchived):
+			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errRevisionAlreadyDecided):
 			c.JSON(http.StatusConflict, gin.H{"error": "Revisi anggaran yang sudah diputuskan tidak dapat dihapus"})
 		default:
@@ -410,6 +434,12 @@ func (h *Handler) DecideRevision(c *gin.Context) {
 
 		if program.IsArchived {
 			return errProgramArchived
+		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
+		}
+		if err := checkSelfApproval(user, &rev); err != nil {
+			return err
 		}
 		if req.Decision == "approved" && !isRevisableProgramStatus(program.Status) {
 			return errProgramStatusInvalid
@@ -567,6 +597,10 @@ func (h *Handler) DecideRevision(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
 		case errors.Is(txErr, errProgramArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
+		case errors.Is(txErr, errSelfApproval):
+			c.JSON(http.StatusForbidden, gin.H{"error": "Pengaju revisi anggaran tidak diperbolehkan memutuskan pengajuannya sendiri (BR-06)"})
 		case errors.Is(txErr, errProgramStatusInvalid):
 			c.JSON(http.StatusConflict, gin.H{"error": "Revisi anggaran hanya dapat disetujui saat program berstatus Disetujui atau Berjalan"})
 		case errors.Is(txErr, errRevisionAlreadyDecided):

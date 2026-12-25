@@ -1,6 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ExternalLink, Eye, Pencil, Plus, Search, Trash2 } from "lucide-react";
+import {
+  ExternalLink,
+  Eye,
+  Lock,
+  Pencil,
+  Plus,
+  Search,
+  Trash2,
+} from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 import { AppShell } from "../../components/AppShell";
@@ -373,7 +381,9 @@ function FinanceTransactionsContent() {
                     </tr>
                   ) : (
                     overviewItems.map((item) => {
-                      const canAddTx = isWritableStatus(item.program_status);
+                      const canAddTx =
+                        item.work_year_is_active &&
+                        isWritableStatus(item.program_status);
                       return (
                         <tr
                           key={item.program_id}
@@ -444,6 +454,15 @@ function FinanceTransactionsContent() {
                               <Eye className="h-3.5 w-3.5" />
                               Detail
                             </Link>
+                            {!item.work_year_is_active && (
+                              <span
+                                title="Tahun Amal Solih ini berstatus arsip/read-only"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs font-medium text-slate-500"
+                              >
+                                <Lock className="size-3" />
+                                Read-Only
+                              </span>
+                            )}
                             {canAddTx && (
                               <button
                                 type="button"
@@ -646,9 +665,11 @@ function FinanceTransactionsContent() {
                   ) : (
                     ledgerItems.map((tx) => {
                       const receiptLink = safeHref(tx.receipt_url);
-                      const canEditOrDelete = isWritableStatus(
-                        tx.program?.status,
-                      );
+                      const workYearActive = tx.program?.work_year
+                        ? tx.program.work_year.is_active
+                        : true;
+                      const canEditOrDelete =
+                        workYearActive && isWritableStatus(tx.program?.status);
 
                       return (
                         <tr key={tx.id} className="hover:bg-slate-50/80">

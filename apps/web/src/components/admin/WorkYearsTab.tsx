@@ -86,6 +86,13 @@ export function WorkYearsTab() {
         </button>
       </form>
 
+      <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 text-xs text-slate-600">
+        Hanya <strong>Tahun Amal Solih Aktif</strong> yang dapat menerima
+        perubahan data (program, revisi anggaran, realisasi keuangan, progres,
+        dan evaluasi). Periode nonaktif otomatis bersifat{" "}
+        <strong>read-only</strong>.
+      </div>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {isLoading ? (
           <p className="text-sm text-slate-500">Memuat tahun amal solih...</p>
@@ -108,7 +115,7 @@ export function WorkYearsTab() {
                       : "bg-slate-100 text-slate-600"
                   }`}
                 >
-                  {wy.is_active ? "Periode Aktif" : "Nonaktif"}
+                  {wy.is_active ? "Periode Aktif" : "Nonaktif (Read-Only)"}
                 </span>
               </div>
 

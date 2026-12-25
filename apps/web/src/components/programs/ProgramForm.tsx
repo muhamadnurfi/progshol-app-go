@@ -72,6 +72,12 @@ export function ProgramForm({
     references.work_years[0];
 
   const isDivisiUser = currentUser.role.code === "divisi";
+  const isKeimamanUser = currentUser.role.code === "keimaman";
+  const isDivisionLocked = isDivisiUser || isKeimamanUser;
+  const keimamanDivisionId =
+    currentUser.division_id ??
+    references.divisions.find((d) => d.code === "keimaman")?.id ??
+    "";
 
   const [name, setName] = useState(initialData?.name ?? "");
   const [workYearId, setWorkYearId] = useState(
@@ -80,7 +86,9 @@ export function ProgramForm({
   const [divisionId, setDivisionId] = useState(
     isDivisiUser
       ? (currentUser.division_id ?? "")
-      : (initialData?.division_id ?? ""),
+      : isKeimamanUser
+        ? (initialData?.division_id ?? keimamanDivisionId)
+        : (initialData?.division_id ?? ""),
   );
   const [picUserId, setPicUserId] = useState(
     initialData?.pic_user_id ?? currentUser.id,
@@ -344,8 +352,9 @@ export function ProgramForm({
             >
               <option value="">-- Pilih Tahun --</option>
               {references.work_years.map((wy) => (
-                <option key={wy.id} value={wy.id}>
-                  {wy.year} {wy.is_active ? "(Aktif)" : ""}
+                <option key={wy.id} value={wy.id} disabled={!wy.is_active}>
+                  {wy.year}{" "}
+                  {wy.is_active ? "(Aktif)" : "(Arsip / Read-Only)"}
                 </option>
               ))}
             </select>
@@ -361,7 +370,7 @@ export function ProgramForm({
             <select
               id="prog-division"
               required
-              disabled={isDivisiUser}
+              disabled={isDivisionLocked}
               value={divisionId}
               onChange={(e) => handleMainDivisionChange(e.target.value)}
               className="h-10 w-full rounded-lg border border-slate-300 bg-white px-3 text-sm outline-none focus:border-slate-900 disabled:bg-slate-100 disabled:text-slate-600"

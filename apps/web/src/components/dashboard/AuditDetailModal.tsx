@@ -33,6 +33,14 @@ const ACTION_BADGE_MAP: Record<string, { label: string; className: string }> = {
     label: "Transisi Status",
     className: "border-amber-200 bg-amber-50 text-amber-800",
   },
+  archived: {
+    label: "Diarsipkan",
+    className: "border-amber-200 bg-amber-50 text-amber-800",
+  },
+  unarchived: {
+    label: "Dibuka dari Arsip",
+    className: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  },
   login: {
     label: "Login",
     className: "border-slate-200 bg-slate-100 text-slate-700",

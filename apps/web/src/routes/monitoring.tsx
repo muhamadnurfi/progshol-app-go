@@ -5,6 +5,7 @@ import {
   ClipboardEdit,
   ExternalLink,
   Eye,
+  Lock,
   Search,
 } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
@@ -81,8 +82,34 @@ function MonitoringContent({ user }: { user: AuthUser }) {
     initialEvaluation?: ProgramEvaluation | null;
   } | null>(null);
 
-  const canEvaluateRole =
-    user.role.code === "keimaman" || user.role.code === "admin";
+  const canEvaluateOverviewItem = (item: MonitoringOverviewItem) => {
+    if (item.program_status !== "completed" || !item.work_year_is_active) {
+      return false;
+    }
+    if (user.role.code === "keimaman" || user.role.code === "admin") {
+      return true;
+    }
+    return (
+      user.role.code === "divisi" &&
+      Boolean(user.division_id) &&
+      item.division_id === user.division_id
+    );
+  };
+
+  const canEvaluateRecord = (ev: ProgramEvaluation) => {
+    const wyActive = ev.program?.work_year
+      ? ev.program.work_year.is_active
+      : true;
+    if (!wyActive || ev.program?.is_archived) return false;
+    if (user.role.code === "keimaman" || user.role.code === "admin") {
+      return true;
+    }
+    return (
+      user.role.code === "divisi" &&
+      Boolean(user.division_id) &&
+      ev.program?.division_id === user.division_id
+    );
+  };
 
   const { data: refsRes } = useQuery({
     queryKey: ["programs", "references"],
@@ -128,8 +155,9 @@ function MonitoringContent({ user }: { user: AuthUser }) {
 
   const canRecordProgressForItem = (item: MonitoringOverviewItem) => {
     const writableStatus =
-      item.program_status === "approved" ||
-      item.program_status === "in_progress";
+      item.work_year_is_active &&
+      (item.program_status === "approved" ||
+        item.program_status === "in_progress");
     if (!writableStatus) return false;
     if (user.role.code === "admin") return true;
     return (
@@ -376,8 +404,7 @@ function MonitoringContent({ user }: { user: AuthUser }) {
                   ) : (
                     overviewItems.map((item) => {
                       const showProgressBtn = canRecordProgressForItem(item);
-                      const showEvalBtn =
-                        canEvaluateRole && item.program_status === "completed";
+                      const showEvalBtn = canEvaluateOverviewItem(item);
 
                       return (
                         <tr
@@ -461,9 +488,19 @@ function MonitoringContent({ user }: { user: AuthUser }) {
                               params={{ programId: item.program_id }}
                               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                             >
-                              <Eye className="h-3.5 w-3.5" />
+                              <Eye className="size-3.5" />
                               Detail
                             </Link>
+
+                            {!item.work_year_is_active && (
+                              <span
+                                title="Tahun Amal Solih ini berstatus arsip/read-only"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2 py-1.5 text-xs font-medium text-slate-500"
+                              >
+                                <Lock className="size-3" />
+                                Read-Only
+                              </span>
+                            )}
 
                             {showProgressBtn && (
                               <button
@@ -706,7 +743,7 @@ function MonitoringContent({ user }: { user: AuthUser }) {
                               Detail
                             </Link>
 
-                            {canEvaluateRole && (
+                            {canEvaluateRecord(ev) && (
                               <button
                                 type="button"
                                 onClick={() => {
@@ -721,7 +758,7 @@ function MonitoringContent({ user }: { user: AuthUser }) {
                                 }}
                                 className="inline-flex items-center gap-1 rounded-lg border border-emerald-300 bg-emerald-50 px-2.5 py-1.5 text-xs font-medium text-emerald-800 hover:bg-emerald-100"
                               >
-                                <ClipboardEdit className="h-3.5 w-3.5" />
+                                <ClipboardEdit className="size-3.5" />
                                 Edit
                               </button>
                             )}

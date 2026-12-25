@@ -37,6 +37,7 @@ type MonitoringOverviewItem struct {
 	ProgressPercent            int16      `json:"progress_percent"`
 	WorkYearID                 string     `json:"work_year_id"`
 	WorkYear                   int16      `json:"work_year"`
+	WorkYearIsActive           bool       `json:"work_year_is_active"`
 	DivisionID                 string     `json:"division_id"`
 	DivisionName               string     `json:"division_name"`
 	PICName                    string     `json:"pic_name"`
@@ -115,6 +116,16 @@ func canViewProgram(user *models.User, p *models.Program) bool {
 
 func canMutateProgram(user *models.User, p *models.Program) bool {
 	if user.Role.Code == "admin" {
+		return true
+	}
+	if user.Role.Code == "divisi" && user.DivisionID != nil && p.DivisionID == *user.DivisionID {
+		return true
+	}
+	return false
+}
+
+func canEvaluateProgram(user *models.User, p *models.Program) bool {
+	if user.Role.Code == "admin" || user.Role.Code == "keimaman" {
 		return true
 	}
 	if user.Role.Code == "divisi" && user.DivisionID != nil && p.DivisionID == *user.DivisionID {
@@ -411,6 +422,7 @@ func (h *Handler) ListMonitoringOverview(c *gin.Context) {
 			ProgressPercent:            p.ProgressPercent,
 			WorkYearID:                 p.WorkYearID,
 			WorkYear:                   p.WorkYear.Year,
+			WorkYearIsActive:           p.WorkYear.IsActive,
 			DivisionID:                 p.DivisionID,
 			DivisionName:               p.Division.Name,
 			PICName:                    p.PIC.Name,

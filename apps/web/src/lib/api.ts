@@ -151,6 +151,7 @@ export interface ProgramFilterParams {
   division_id?: string;
   status?: string;
   search?: string;
+  archived?: "false" | "true" | "all";
 }
 
 export interface BudgetItemSnapshot {
@@ -281,6 +282,7 @@ export interface RealizationOverviewItem {
   program_status: ProgramStatus;
   work_year_id: string;
   work_year: number;
+  work_year_is_active: boolean;
   division_id: string;
   division_name: string;
   pic_name: string;
@@ -396,6 +398,7 @@ export interface MonitoringOverviewItem {
   progress_percent: number;
   work_year_id: string;
   work_year: number;
+  work_year_is_active: boolean;
   division_id: string;
   division_name: string;
   pic_name: string;
@@ -693,6 +696,7 @@ export const programsApi = {
     if (filters.division_id) params.set("division_id", filters.division_id);
     if (filters.status) params.set("status", filters.status);
     if (filters.search?.trim()) params.set("search", filters.search.trim());
+    if (filters.archived) params.set("archived", filters.archived);
     const qs = params.toString();
     return request<{ data: Program[] }>(`/programs${qs ? `?${qs}` : ""}`);
   },
@@ -719,6 +723,12 @@ export const programsApi = {
   submit: (id: string) =>
     request<{ message: string; data: Program }>(`/programs/${id}/submit`, {
       method: "PATCH",
+    }),
+
+  setArchive: (id: string, is_archived: boolean) =>
+    request<{ message: string; data: Program }>(`/programs/${id}/archive`, {
+      method: "PATCH",
+      body: JSON.stringify({ is_archived }),
     }),
 };
 

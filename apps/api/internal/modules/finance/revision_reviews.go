@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/audit"
+	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/workyear"
 	"gorm.io/gorm"
 )
 
@@ -39,6 +40,29 @@ func (h *Handler) CreateBudgetRevisionReview(c *gin.Context) {
 
 	if rev.Status != "pending" {
 		c.JSON(http.StatusConflict, gin.H{"error": "Review hanya dapat ditambahkan pada revisi anggaran berstatus pending"})
+		return
+	}
+
+	var program models.Program
+	if err := h.db.First(&program, "id = ?", rev.ProgramID).Error; err != nil {
+		if errors.Is(err, gorm.ErrRecordNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memuat data Program Amal Solih"})
+		return
+	}
+
+	if program.IsArchived {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan dan tidak dapat direview"})
+		return
+	}
+	if err := workyear.EnsureActive(h.db, program.WorkYearID); err != nil {
+		if errors.Is(err, workyear.ErrReadOnly) {
+			c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memverifikasi status Tahun Amal Solih"})
 		return
 	}
 

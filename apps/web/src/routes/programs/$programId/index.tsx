@@ -2,12 +2,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import {
   AlertCircle,
+  Archive,
+  ArchiveRestore,
   ArrowLeft,
   Building2,
   Calendar,
   ClipboardCheck,
   FileDiff,
   Gavel,
+  Lock,
   Pencil,
   Send,
   Trash2,
@@ -99,6 +102,7 @@ function ProgramDetailContent({
     text: string;
   } | null>(null);
   const [deleteDialogOpen, setDeleteDialogOpen] = useState(false);
+  const [archiveDialogOpen, setArchiveDialogOpen] = useState(false);
   const [deleteRevisionTarget, setDeleteRevisionTarget] =
     useState<BudgetRevision | null>(null);
 
@@ -155,6 +159,21 @@ function ProgramDetailContent({
     onError: (err: Error) => setFeedback({ type: "error", text: err.message }),
   });
 
+  const archiveMutation = useMutation({
+    mutationFn: (nextArchived: boolean) =>
+      programsApi.setArchive(programId, nextArchived),
+    onSuccess: (res) => {
+      queryClient.invalidateQueries({ queryKey: ["programs"] });
+      queryClient.invalidateQueries({ queryKey: ["dashboard"] });
+      queryClient.invalidateQueries({ queryKey: ["approvals"] });
+      queryClient.invalidateQueries({ queryKey: ["finance"] });
+      queryClient.invalidateQueries({ queryKey: ["monitoring"] });
+      queryClient.invalidateQueries({ queryKey: ["budget-revisions"] });
+      setFeedback({ type: "success", text: res.message });
+    },
+    onError: (err: Error) => setFeedback({ type: "error", text: err.message }),
+  });
+
   const deleteRevisionMutation = useMutation({
     mutationFn: (revisionId: string) => budgetRevisionsApi.remove(revisionId),
     onSuccess: (res) => {
@@ -201,36 +220,53 @@ function ProgramDetailContent({
   const pendingRevision = revisions.find((r) => r.status === "pending") ?? null;
   const budgetSummary = budgetSummaryRes?.data ?? null;
 
-  const canMutate =
-    user.role.code === "admin" ||
+  const isAdmin = user.role.code === "admin";
+  const isWorkYearActive = program.work_year.is_active;
+  const isProgramWritable = !program.is_archived && isWorkYearActive;
+
+  const canMutateProgram =
+    isAdmin ||
+    (user.role.code === "divisi" && user.division_id === program.division_id) ||
+    (user.role.code === "keimaman" && program.created_by === user.id);
+
+  const canMutateRevision =
+    isAdmin ||
     (user.role.code === "divisi" && user.division_id === program.division_id);
+
   const canEditOrSubmit =
-    canMutate && (program.status === "draft" || program.status === "revision");
-  const canDelete = canMutate && program.status === "draft";
+    canMutateProgram &&
+    isProgramWritable &&
+    (program.status === "draft" || program.status === "revision");
+  const canDelete =
+    canMutateProgram && isProgramWritable && program.status === "draft";
 
   const canProposeRevision =
-    canMutate &&
-    !program.is_archived &&
+    canMutateRevision &&
+    isProgramWritable &&
     (program.status === "approved" || program.status === "in_progress") &&
     !pendingRevision;
 
+  const isSelfProgramCreator = program.created_by === user.id;
   const canDecide =
-    (user.role.code === "keimaman" || user.role.code === "admin") &&
-    !program.is_archived &&
-    program.status === "submitted";
+    (user.role.code === "keimaman" || isAdmin) &&
+    isProgramWritable &&
+    program.status === "submitted" &&
+    !isSelfProgramCreator;
 
   const canReviewBudget =
-    (user.role.code === "keuangan" || user.role.code === "admin") &&
-    !program.is_archived &&
+    (user.role.code === "keuangan" || isAdmin) &&
+    isProgramWritable &&
     (program.status === "submitted" ||
       program.status === "revision" ||
       program.status === "approved" ||
       program.status === "in_progress");
 
   const canReviewRevision =
-    user.role.code === "keuangan" || user.role.code === "admin";
-  const canDecideRevision =
-    user.role.code === "keimaman" || user.role.code === "admin";
+    (user.role.code === "keuangan" || isAdmin) && isProgramWritable;
+  const canDecideRevisionFor = (rev: BudgetRevision) =>
+    (user.role.code === "keimaman" || isAdmin) &&
+    isProgramWritable &&
+    rev.requested_by !== user.id;
 
   const attachProgramRef = (rev: BudgetRevision): BudgetRevision => ({
     ...rev,
@@ -326,13 +362,82 @@ function ProgramDetailContent({
               }}
               className="group/btn relative inline-flex items-center gap-1.5 rounded-lg bg-linear-to-br from-emerald-700 to-emerald-800 px-4 py-2 text-sm font-medium text-white shadow-xs transition hover:from-emerald-600 hover:to-emerald-700"
             >
-              <Gavel className="h-4 w-4" />
+              <Gavel className="size-4" />
               Putuskan Program
               <span className="absolute inset-x-0 -bottom-px block h-px w-full bg-linear-to-r from-transparent via-emerald-300 to-transparent opacity-0 transition duration-500 group-hover/btn:opacity-100" />
             </button>
           )}
+
+          {program.status === "submitted" &&
+            (user.role.code === "keimaman" || isAdmin) &&
+            isProgramWritable &&
+            isSelfProgramCreator && (
+              <span
+                title="BR-06: Pembuat program tidak dapat memutuskan pengajuannya sendiri"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-800"
+              >
+                <Lock className="size-3.5" />
+                Pengajuan Sendiri (BR-06)
+              </span>
+            )}
+
+          {isAdmin && (
+            <button
+              type="button"
+              disabled={archiveMutation.isPending}
+              onClick={() => setArchiveDialogOpen(true)}
+              className={
+                program.is_archived
+                  ? "inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3.5 py-2 text-sm font-medium text-emerald-800 hover:bg-emerald-100 disabled:opacity-50"
+                  : "inline-flex items-center gap-1.5 rounded-lg border border-amber-200 bg-amber-50 px-3.5 py-2 text-sm font-medium text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+              }
+            >
+              {program.is_archived ? (
+                <>
+                  <ArchiveRestore className="size-4" />
+                  Buka Arsip
+                </>
+              ) : (
+                <>
+                  <Archive className="size-4" />
+                  Arsipkan
+                </>
+              )}
+            </button>
+          )}
         </div>
       </div>
+
+      {program.is_archived && (
+        <div className="flex items-start gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+          <Archive className="mt-0.5 size-5 shrink-0" />
+          <div>
+            <p className="font-semibold">
+              Program Amal Solih Berstatus Diarsipkan (Read-Only)
+            </p>
+            <p className="mt-0.5 text-xs opacity-90">
+              Seluruh aksi perubahan program, persetujuan, revisi anggaran,
+              realisasi, progres, dan evaluasi dikunci selama program berada di
+              arsip.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {!isWorkYearActive && (
+        <div className="flex items-start gap-3 rounded-2xl border border-slate-300 bg-slate-100 p-4 text-sm text-slate-800">
+          <Lock className="mt-0.5 size-5 shrink-0 text-slate-500" />
+          <div>
+            <p className="font-semibold">
+              Tahun Amal Solih {program.work_year.year} Bersifat Read-Only
+            </p>
+            <p className="mt-0.5 text-xs text-slate-600">
+              Periode ini bukan Tahun Amal Solih aktif sehingga seluruh aksi
+              mutasi data dikunci secara default sesuai ketentuan PRD.
+            </p>
+          </div>
+        </div>
+      )}
 
       {feedback && (
         <div
@@ -358,6 +463,18 @@ function ProgramDetailContent({
                 Tahun Amal Solih {program.work_year.year}
               </span>
               <ProgramStatusBadge status={program.status} />
+              {program.is_archived && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-xs font-semibold text-amber-800">
+                  <Archive className="size-3" />
+                  Diarsipkan
+                </span>
+              )}
+              {!isWorkYearActive && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600">
+                  <Lock className="size-3" />
+                  Tahun Read-Only
+                </span>
+              )}
             </div>
             <h2 className="mt-2 text-xl font-bold text-slate-900">
               {program.name}
@@ -455,7 +572,7 @@ function ProgramDetailContent({
               </button>
             )}
 
-            {canDecideRevision && (
+            {canDecideRevisionFor(pendingRevision) && (
               <button
                 type="button"
                 onClick={() =>
@@ -789,14 +906,14 @@ function ProgramDetailContent({
 
                       {isPending && (
                         <div className="flex flex-wrap items-center gap-2">
-                          {canMutate && (
+                          {canMutateRevision && isProgramWritable && (
                             <button
                               type="button"
                               disabled={deleteRevisionMutation.isPending}
                               onClick={() => confirmDeleteRevision(rev)}
                               className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-white px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 disabled:opacity-50"
                             >
-                              <Trash2 className="h-3.5 w-3.5" />
+                              <Trash2 className="size-3.5" />
                               Hapus
                             </button>
                           )}
@@ -808,11 +925,11 @@ function ProgramDetailContent({
                               }
                               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100"
                             >
-                              <ClipboardCheck className="h-3.5 w-3.5" />
+                              <ClipboardCheck className="size-3.5" />
                               Review Keuangan
                             </button>
                           )}
-                          {canDecideRevision && (
+                          {canDecideRevisionFor(rev) && (
                             <button
                               type="button"
                               onClick={() =>
@@ -820,7 +937,7 @@ function ProgramDetailContent({
                               }
                               className="inline-flex items-center gap-1 rounded-lg bg-linear-to-br from-emerald-700 to-emerald-800 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:from-emerald-600 hover:to-emerald-700"
                             >
-                              <Gavel className="h-3.5 w-3.5" />
+                              <Gavel className="size-3.5" />
                               Putuskan Revisi
                             </button>
                           )}
@@ -1144,13 +1261,14 @@ function ProgramDetailContent({
       <ConfirmDialog
         open={deleteDialogOpen}
         variant="danger"
-        title="Hapus / Arsipkan Program Amal Solih?"
-        description="Program Amal Solih ini akan dihapus atau dipindahkan ke arsip dari daftar aktif."
+        title="Hapus Draft Program Amal Solih?"
+        description="Draft Program Amal Solih ini akan dihapus permanen beserta seluruh rincian anggaran dan tim pelaksananya."
         details={[
           { label: "Kode", value: program.code },
           { label: "Nama Program", value: program.name, highlight: true },
         ]}
-        confirmLabel="Ya, Hapus"
+        warningText="Aksi ini tidak dapat dibatalkan. Gunakan fitur Arsipkan jika ingin menyimpan riwayat program."
+        confirmLabel="Ya, Hapus Draft"
         loadingLabel="Menghapus..."
         isLoading={deleteMutation.isPending}
         onCancel={() => {
@@ -1159,6 +1277,42 @@ function ProgramDetailContent({
         onConfirm={() => {
           deleteMutation.mutate(undefined, {
             onSettled: () => setDeleteDialogOpen(false),
+          });
+        }}
+      />
+
+      <ConfirmDialog
+        open={archiveDialogOpen}
+        variant={program.is_archived ? "default" : "warning"}
+        title={
+          program.is_archived
+            ? "Buka Kembali Arsip Program Amal Solih?"
+            : "Arsipkan Program Amal Solih?"
+        }
+        description={
+          program.is_archived
+            ? "Program akan dikembalikan ke daftar aktif dan tampil kembali pada monitoring serta ringkasan dashboard."
+            : "Program yang diarsipkan akan disembunyikan dari daftar aktif dan dikunci dari perubahan operasional."
+        }
+        details={[
+          { label: "Kode", value: program.code },
+          { label: "Nama Program", value: program.name, highlight: true },
+          { label: "Divisi", value: program.division.name },
+        ]}
+        warningText={
+          program.is_archived
+            ? "Aktivitas pembukaan arsip akan dicatat di Audit Trail."
+            : "Data historis tetap tersimpan aman dan aktivitas pengarsipan akan dicatat di Audit Trail."
+        }
+        confirmLabel={program.is_archived ? "Ya, Buka Arsip" : "Ya, Arsipkan"}
+        loadingLabel="Memproses..."
+        isLoading={archiveMutation.isPending}
+        onCancel={() => {
+          if (!archiveMutation.isPending) setArchiveDialogOpen(false);
+        }}
+        onConfirm={() => {
+          archiveMutation.mutate(!program.is_archived, {
+            onSettled: () => setArchiveDialogOpen(false),
           });
         }}
       />

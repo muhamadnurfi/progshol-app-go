@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { Eye, Gavel, Search } from "lucide-react";
+import { Eye, Gavel, Lock, Search } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import { useMemo, useState } from "react";
 import { AppShell } from "../components/AppShell";
@@ -12,7 +12,12 @@ import {
 import { ReviewStatusBadge } from "../components/finance/ReviewStatusBadge";
 import { AnimatedTabs } from "../components/ui/animated-tabs";
 import { Input } from "../components/ui/input";
-import { approvalsApi, type PendingProgramItem, programsApi } from "../lib/api";
+import {
+  approvalsApi,
+  type AuthUser,
+  type PendingProgramItem,
+  programsApi,
+} from "../lib/api";
 import { formatDateTimeID, formatRupiah } from "../lib/utils";
 
 export const Route = createFileRoute("/approvals")({
@@ -28,12 +33,12 @@ function ApprovalsPage() {
       subtitle="Tinjau antrean pengajuan Program Amal Solih beserta rekomendasi kelayakan anggaran dari Keuangan"
       allowedRoles={["keimaman", "admin"]}
     >
-      {() => <ApprovalsContent />}
+      {(user) => <ApprovalsContent user={user} />}
     </AppShell>
   );
 }
 
-function ApprovalsContent() {
+function ApprovalsContent({ user }: { user: AuthUser }) {
   const [activeTab, setActiveTab] = useState<ApprovalsTab>("pending");
   const [hoveredStat, setHoveredStat] = useState<number | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
@@ -336,20 +341,38 @@ function ApprovalsContent() {
                             params={{ programId: item.id }}
                             className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
                           >
-                            <Eye className="h-3.5 w-3.5" />
+                            <Eye className="size-3.5" />
                             Detail
                           </Link>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setFeedback(null);
-                              setDecisionTarget(item);
-                            }}
-                            className="inline-flex items-center gap-1 rounded-lg bg-linear-to-br from-slate-900 to-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:from-slate-800 hover:to-slate-700"
-                          >
-                            <Gavel className="h-3.5 w-3.5" />
-                            Putuskan
-                          </button>
+                          {!item.work_year.is_active ? (
+                            <span
+                              title="Tahun Amal Solih ini berstatus arsip/read-only"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-500"
+                            >
+                              <Lock className="size-3.5" />
+                              Tahun Read-Only
+                            </span>
+                          ) : item.created_by === user.id ? (
+                            <span
+                              title="BR-06: Pembuat program tidak dapat menyetujui programnya sendiri"
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800"
+                            >
+                              <Lock className="size-3.5" />
+                              Program Sendiri
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setFeedback(null);
+                                setDecisionTarget(item);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg bg-linear-to-br from-slate-900 to-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:from-slate-800 hover:to-slate-700"
+                            >
+                              <Gavel className="size-3.5" />
+                              Putuskan
+                            </button>
+                          )}
                         </td>
                       </tr>
                     ))

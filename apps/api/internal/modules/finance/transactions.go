@@ -12,6 +12,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/audit"
+	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/workyear"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -62,6 +63,7 @@ type RealizationOverviewItem struct {
 	ProgramStatus      string  `json:"program_status"`
 	WorkYearID         string  `json:"work_year_id"`
 	WorkYear           int16   `json:"work_year"`
+	WorkYearIsActive   bool    `json:"work_year_is_active"`
 	DivisionID         string  `json:"division_id"`
 	DivisionName       string  `json:"division_name"`
 	PICName            string  `json:"pic_name"`
@@ -435,6 +437,7 @@ func (h *Handler) ListRealizationOverview(c *gin.Context) {
 			ProgramStatus:      p.Status,
 			WorkYearID:         p.WorkYearID,
 			WorkYear:           p.WorkYear.Year,
+			WorkYearIsActive:   p.WorkYear.IsActive,
 			DivisionID:         p.DivisionID,
 			DivisionName:       p.Division.Name,
 			PICName:            p.PIC.Name,
@@ -590,6 +593,9 @@ func (h *Handler) CreateTransaction(c *gin.Context) {
 		if program.IsArchived {
 			return errTxProgramArchived
 		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
+		}
 		if !isTransactionWritableStatus(program.Status) {
 			return errTxStatusInvalid
 		}
@@ -659,6 +665,8 @@ func (h *Handler) CreateTransaction(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
 		case errors.Is(txErr, errTxProgramArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errTxStatusInvalid):
 			c.JSON(http.StatusConflict, gin.H{"error": "Transaksi realisasi hanya dapat dicatat saat Program Amal Solih berstatus Disetujui atau Berjalan"})
 		case errors.Is(txErr, errTxBudgetItemNotFound):
@@ -729,6 +737,9 @@ func (h *Handler) UpdateTransaction(c *gin.Context) {
 
 		if program.IsArchived {
 			return errTxProgramArchived
+		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
 		}
 		if !isTransactionWritableStatus(program.Status) {
 			return errTxStatusInvalid
@@ -812,6 +823,8 @@ func (h *Handler) UpdateTransaction(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
 		case errors.Is(txErr, errTxProgramArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errTxStatusInvalid):
 			c.JSON(http.StatusConflict, gin.H{"error": "Transaksi hanya dapat diubah saat Program Amal Solih berstatus Disetujui atau Berjalan"})
 		case errors.Is(txErr, errTxBudgetItemNotFound):
@@ -870,6 +883,9 @@ func (h *Handler) DeleteTransaction(c *gin.Context) {
 		if program.IsArchived {
 			return errTxProgramArchived
 		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
+		}
 		if !isTransactionWritableStatus(program.Status) {
 			return errTxStatusInvalid
 		}
@@ -886,6 +902,8 @@ func (h *Handler) DeleteTransaction(c *gin.Context) {
 			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
 		case errors.Is(txErr, errTxProgramArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errTxStatusInvalid):
 			c.JSON(http.StatusConflict, gin.H{"error": "Transaksi hanya dapat dihapus saat Program Amal Solih berstatus Disetujui atau Berjalan"})
 		default:

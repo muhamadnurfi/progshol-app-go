@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/audit"
+	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/workyear"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -35,6 +36,7 @@ type validatedEvaluation struct {
 
 var (
 	errEvalNotFound      = errors.New("evaluasi akhir tidak ditemukan")
+	errEvalForbidden     = errors.New("tidak berhak mengisi atau memperbarui evaluasi program ini")
 	errEvalStatusInvalid = errors.New("evaluasi akhir hanya dapat dilakukan saat program berstatus selesai")
 	errEvalAlreadyExists = errors.New("evaluasi akhir sudah pernah dibuat")
 )
@@ -259,8 +261,14 @@ func (h *Handler) CreateEvaluation(c *gin.Context) {
 			return err
 		}
 
+		if !canEvaluateProgram(user, &program) {
+			return errEvalForbidden
+		}
 		if program.IsArchived {
 			return errProgArchived
+		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
 		}
 		if program.Status != "completed" {
 			return errEvalStatusInvalid
@@ -304,8 +312,12 @@ func (h *Handler) CreateEvaluation(c *gin.Context) {
 		switch {
 		case errors.Is(txErr, errProgNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
+		case errors.Is(txErr, errEvalForbidden):
+			c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak mengisi atau memperbarui evaluasi akhir Program Amal Solih divisi lain"})
 		case errors.Is(txErr, errProgArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errEvalStatusInvalid):
 			c.JSON(http.StatusConflict, gin.H{"error": "Evaluasi akhir hanya dapat diisi setelah Program Amal Solih berstatus Selesai (100%)"})
 		case errors.Is(txErr, errEvalAlreadyExists):
@@ -376,8 +388,14 @@ func (h *Handler) UpdateEvaluation(c *gin.Context) {
 			return err
 		}
 
+		if !canEvaluateProgram(user, &program) {
+			return errEvalForbidden
+		}
 		if program.IsArchived {
 			return errProgArchived
+		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
 		}
 		if program.Status != "completed" {
 			return errEvalStatusInvalid
@@ -418,8 +436,12 @@ func (h *Handler) UpdateEvaluation(c *gin.Context) {
 		switch {
 		case errors.Is(txErr, errProgNotFound):
 			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
+		case errors.Is(txErr, errEvalForbidden):
+			c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak mengisi atau memperbarui evaluasi akhir Program Amal Solih divisi lain"})
 		case errors.Is(txErr, errProgArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errEvalStatusInvalid):
 			c.JSON(http.StatusConflict, gin.H{"error": "Evaluasi akhir hanya dapat diubah pada Program Amal Solih berstatus Selesai"})
 		case errors.Is(txErr, errEvalNotFound):

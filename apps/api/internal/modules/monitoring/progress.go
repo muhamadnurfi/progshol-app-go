@@ -9,6 +9,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/audit"
+	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/workyear"
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"
 )
@@ -158,6 +159,9 @@ func (h *Handler) CreateProgress(c *gin.Context) {
 		if program.IsArchived {
 			return errProgArchived
 		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
+		}
 		if program.Status != "approved" && program.Status != "in_progress" {
 			return errProgressStatusInvalid
 		}
@@ -224,6 +228,8 @@ func (h *Handler) CreateProgress(c *gin.Context) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak melaporkan progres Program Amal Solih divisi lain"})
 		case errors.Is(txErr, errProgArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errProgressStatusInvalid):
 			c.JSON(http.StatusConflict, gin.H{"error": "Progres hanya dapat dicatat saat Program Amal Solih berstatus Disetujui atau Berjalan"})
 		case errors.Is(txErr, errProgressPendingRev):
@@ -312,6 +318,9 @@ func (h *Handler) DeleteProgress(c *gin.Context) {
 		if program.IsArchived {
 			return errProgArchived
 		}
+		if err := workyear.EnsureActive(tx, program.WorkYearID); err != nil {
+			return err
+		}
 		if program.Status != "approved" && program.Status != "in_progress" && program.Status != "completed" {
 			return errProgressStatusInvalid
 		}
@@ -386,6 +395,8 @@ func (h *Handler) DeleteProgress(c *gin.Context) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak menghapus log progres Program Amal Solih divisi lain"})
 		case errors.Is(txErr, errProgArchived):
 			c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan"})
+		case errors.Is(txErr, workyear.ErrReadOnly):
+			c.JSON(http.StatusForbidden, gin.H{"error": workyear.ErrReadOnly.Error()})
 		case errors.Is(txErr, errProgressStatusInvalid):
 			c.JSON(http.StatusConflict, gin.H{"error": "Status program saat ini tidak mengizinkan penghapusan log progres"})
 		case errors.Is(txErr, errProgressEvalLocked):

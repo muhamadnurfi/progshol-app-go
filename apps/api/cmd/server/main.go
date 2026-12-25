@@ -102,10 +102,11 @@ func main() {
 			programsGroup.GET("", programHandler.ListPrograms)
 			programsGroup.GET("/:id", programHandler.GetProgram)
 
-			programsGroup.POST("", middleware.RequireRoles("admin", "divisi"), programHandler.CreateProgram)
-			programsGroup.PUT("/:id", middleware.RequireRoles("admin", "divisi"), programHandler.UpdateProgram)
-			programsGroup.DELETE("/:id", middleware.RequireRoles("admin", "divisi"), programHandler.DeleteProgram)
-			programsGroup.PATCH("/:id/submit", middleware.RequireRoles("admin", "divisi"), programHandler.SubmitProgram)
+			programsGroup.POST("", middleware.RequireRoles("admin", "divisi", "keimaman"), programHandler.CreateProgram)
+			programsGroup.PUT("/:id", middleware.RequireRoles("admin", "divisi", "keimaman"), programHandler.UpdateProgram)
+			programsGroup.DELETE("/:id", middleware.RequireRoles("admin", "divisi", "keimaman"), programHandler.DeleteProgram)
+			programsGroup.PATCH("/:id/submit", middleware.RequireRoles("admin", "divisi", "keimaman"), programHandler.SubmitProgram)
+			programsGroup.PATCH("/:id/archive", middleware.RequireRoles("admin"), programHandler.ArchiveProgram)
 
 			programsGroup.GET("/:id/approvals", approvalHandler.ListProgramApprovals)
 			programsGroup.POST("/:id/approvals", middleware.RequireRoles("keimaman", "admin"), approvalHandler.DecideProgram)
@@ -124,8 +125,8 @@ func main() {
 			programsGroup.POST("/:id/progress", middleware.RequireRoles("admin", "divisi"), monitoringHandler.CreateProgress)
 
 			programsGroup.GET("/:id/evaluation", monitoringHandler.GetProgramEvaluation)
-			programsGroup.POST("/:id/evaluation", middleware.RequireRoles("keimaman", "admin"), monitoringHandler.CreateEvaluation)
-			programsGroup.PUT("/:id/evaluation", middleware.RequireRoles("keimaman", "admin"), monitoringHandler.UpdateEvaluation)
+			programsGroup.POST("/:id/evaluation", middleware.RequireRoles("keimaman", "admin", "divisi"), monitoringHandler.CreateEvaluation)
+			programsGroup.PUT("/:id/evaluation", middleware.RequireRoles("keimaman", "admin", "divisi"), monitoringHandler.UpdateEvaluation)
 		}
 
 		approvalsGroup := api.Group("/approvals")

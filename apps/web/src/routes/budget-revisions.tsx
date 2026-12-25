@@ -5,6 +5,7 @@ import {
   ClipboardCheck,
   Eye,
   Gavel,
+  Lock,
   Search,
   Trash2,
 } from "lucide-react";
@@ -144,8 +145,12 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
   const pendingItems: PendingRevisionItem[] = pendingRes?.data ?? [];
   const historyItems: BudgetRevision[] = historyRes?.data ?? [];
 
+  const isRevisionWorkYearActive = (rev: BudgetRevision) =>
+    rev.program?.work_year ? rev.program.work_year.is_active : true;
+
   const canDeleteRevision = (rev: BudgetRevision) => {
-    if (rev.status !== "pending") return false;
+    if (rev.status !== "pending" || !isRevisionWorkYearActive(rev))
+      return false;
     if (user.role.code === "admin") return true;
     return (
       user.role.code === "divisi" &&
@@ -153,6 +158,17 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
       rev.program?.division_id === user.division_id
     );
   };
+
+  const canDecideRevisionItem = (rev: BudgetRevision) =>
+    canDecideKeimaman &&
+    rev.status === "pending" &&
+    isRevisionWorkYearActive(rev) &&
+    rev.requested_by !== user.id;
+
+  const canReviewRevisionItem = (rev: BudgetRevision) =>
+    canReviewFinance &&
+    rev.status === "pending" &&
+    isRevisionWorkYearActive(rev);
 
   const summaryCards = useMemo(() => {
     if (canViewPendingQueue) {
@@ -492,7 +508,7 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
                             Diff
                           </button>
 
-                          {canReviewFinance && (
+                          {canReviewRevisionItem(rev) && (
                             <button
                               type="button"
                               onClick={() => {
@@ -501,23 +517,39 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
                               }}
                               className="inline-flex items-center gap-1 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs font-medium text-slate-800 hover:bg-slate-100"
                             >
-                              <ClipboardCheck className="h-3.5 w-3.5" />
+                              <ClipboardCheck className="size-3.5" />
                               Review
                             </button>
                           )}
 
-                          {canDecideKeimaman && (
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setFeedback(null);
-                                setDecisionTarget(rev);
-                              }}
-                              className="inline-flex items-center gap-1 rounded-lg bg-linear-to-br from-slate-900 to-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:from-slate-800 hover:to-slate-700"
+                          {!isRevisionWorkYearActive(rev) ? (
+                            <span className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-100 px-2.5 py-1.5 text-xs font-medium text-slate-500">
+                              <Lock className="size-3.5" />
+                              Tahun Read-Only
+                            </span>
+                          ) : canDecideKeimaman &&
+                            rev.requested_by === user.id ? (
+                            <span
+                              title="BR-06: Pengaju revisi tidak dapat memutuskan pengajuannya sendiri"
+                              className="inline-flex items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 py-1.5 text-xs font-medium text-amber-800"
                             >
-                              <Gavel className="h-3.5 w-3.5" />
-                              Putuskan
-                            </button>
+                              <Lock className="size-3.5" />
+                              Pengajuan Sendiri
+                            </span>
+                          ) : (
+                            canDecideRevisionItem(rev) && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setFeedback(null);
+                                  setDecisionTarget(rev);
+                                }}
+                                className="inline-flex items-center gap-1 rounded-lg bg-linear-to-br from-slate-900 to-slate-800 px-3 py-1.5 text-xs font-medium text-white shadow-xs hover:from-slate-800 hover:to-slate-700"
+                              >
+                                <Gavel className="size-3.5" />
+                                Putuskan
+                              </button>
+                            )
                           )}
                         </td>
                       </tr>
@@ -753,8 +785,8 @@ function BudgetRevisionsContent({ user }: { user: AuthUser }) {
       {detailTarget && (
         <BudgetRevisionDetailModal
           revision={detailTarget}
-          canReview={canReviewFinance && detailTarget.status === "pending"}
-          canDecide={canDecideKeimaman && detailTarget.status === "pending"}
+          canReview={canReviewRevisionItem(detailTarget)}
+          canDecide={canDecideRevisionItem(detailTarget)}
           canDelete={canDeleteRevision(detailTarget)}
           isDeleting={deleteMutation.isPending}
           onClose={() => setDetailTarget(null)}

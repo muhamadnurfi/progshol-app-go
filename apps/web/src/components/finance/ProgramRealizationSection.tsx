@@ -63,6 +63,7 @@ export function ProgramRealizationSection({
     user.role.code === "keuangan" || user.role.code === "admin";
   const isWritableStatus =
     !program.is_archived &&
+    program.work_year.is_active &&
     (program.status === "approved" || program.status === "in_progress");
   const canWrite = isFinanceOrAdmin && isWritableStatus;
 
@@ -140,9 +141,11 @@ export function ProgramRealizationSection({
             Realisasi & Sisa Pagu Anggaran
           </h3>
           <p className="text-xs text-slate-500">
-            {isWritableStatus
-              ? "Pengeluaran dicatat oleh Keuangan per komponen anggaran dan dibatasi sesuai sisa pagu."
-              : "Pencatatan transaksi hanya aktif saat Program Amal Solih berstatus Disetujui atau Berjalan."}
+            {!program.work_year.is_active
+              ? `Tahun Amal Solih ${program.work_year.year} berstatus arsip/read-only sehingga pencatatan realisasi dikunci.`
+              : isWritableStatus
+                ? "Pengeluaran dicatat oleh Keuangan per komponen anggaran dan dibatasi sesuai sisa pagu."
+                : "Pencatatan transaksi hanya aktif saat Program Amal Solih berstatus Disetujui atau Berjalan."}
           </p>
         </div>
 

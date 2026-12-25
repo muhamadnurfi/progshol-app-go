@@ -9,7 +9,9 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/muhamadnurfi/progshol-app/api/internal/models"
 	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/audit"
+	"github.com/muhamadnurfi/progshol-app/api/internal/pkg/workyear"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type memberInput struct {
@@ -49,7 +51,16 @@ func (h *Handler) ListPrograms(c *gin.Context) {
 		return
 	}
 
-	query := h.preloadProgram(h.db).Where("is_archived = ?", false).Order("created_at DESC")
+	archivedFilter, filterErr := parseArchivedFilter(c.Query("archived"))
+	if filterErr != nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": filterErr.Error()})
+		return
+	}
+
+	query := h.preloadProgram(h.db).Order("created_at DESC")
+	if archivedFilter != nil {
+		query = query.Where("is_archived = ?", *archivedFilter)
+	}
 
 	if user.Role.Code == "divisi" {
 		if user.DivisionID == nil {
@@ -119,15 +130,27 @@ func (h *Handler) validateAndBuildPayload(user *models.User, req *programUpsertR
 	if err := h.db.First(&workYear, "id = ?", req.WorkYearID).Error; err != nil {
 		return "", workYear, time.Time{}, time.Time{}, nil, errors.New("Tahun Amal Solih tidak ditemukan")
 	}
+	if err := workyear.EnsureWorkYearWritable(&workYear); err != nil {
+		return "", workYear, time.Time{}, time.Time{}, nil, err
+	}
 
 	divisionID := strings.TrimSpace(req.DivisionID)
-	if user.Role.Code == "divisi" {
+	switch user.Role.Code {
+	case "divisi":
 		if user.DivisionID == nil {
 			return "", workYear, time.Time{}, time.Time{}, nil, errors.New("Akun divisi Anda belum dikaitkan dengan divisi manapun")
 		}
 		divisionID = *user.DivisionID
-	} else if divisionID == "" {
-		return "", workYear, time.Time{}, time.Time{}, nil, errors.New("Divisi penanggung jawab wajib dipilih")
+	case "keimaman":
+		keimamanDivID, divErr := h.resolveKeimamanDivisionID(user)
+		if divErr != nil {
+			return "", workYear, time.Time{}, time.Time{}, nil, divErr
+		}
+		divisionID = keimamanDivID
+	default:
+		if divisionID == "" {
+			return "", workYear, time.Time{}, time.Time{}, nil, errors.New("Divisi penanggung jawab wajib dipilih")
+		}
 	}
 
 	var mainDiv models.Division
@@ -248,6 +271,10 @@ func (h *Handler) CreateProgram(c *gin.Context) {
 
 	divisionID, workYear, startDate, endDate, uniqueSupport, valErr := h.validateAndBuildPayload(user, &req)
 	if valErr != nil {
+		if errors.Is(valErr, workyear.ErrReadOnly) {
+			c.JSON(http.StatusForbidden, gin.H{"error": valErr.Error()})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": valErr.Error()})
 		return
 	}
@@ -320,7 +347,17 @@ func (h *Handler) UpdateProgram(c *gin.Context) {
 	}
 
 	if !canMutateProgram(user, &program) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak mengubah Program Amal Solih divisi lain"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak mengubah Program Amal Solih ini"})
+		return
+	}
+
+	if program.IsArchived {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan dan tidak dapat diubah"})
+		return
+	}
+
+	if err := workyear.EnsureWorkYearWritable(&program.WorkYear); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -337,6 +374,10 @@ func (h *Handler) UpdateProgram(c *gin.Context) {
 
 	divisionID, workYear, startDate, endDate, uniqueSupport, valErr := h.validateAndBuildPayload(user, &req)
 	if valErr != nil {
+		if errors.Is(valErr, workyear.ErrReadOnly) {
+			c.JSON(http.StatusForbidden, gin.H{"error": valErr.Error()})
+			return
+		}
 		c.JSON(http.StatusBadRequest, gin.H{"error": valErr.Error()})
 		return
 	}
@@ -409,7 +450,17 @@ func (h *Handler) DeleteProgram(c *gin.Context) {
 	}
 
 	if !canMutateProgram(user, &program) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak menghapus Program Amal Solih divisi lain"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak menghapus Program Amal Solih ini"})
+		return
+	}
+
+	if program.IsArchived {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih yang diarsipkan tidak dapat dihapus"})
+		return
+	}
+
+	if err := workyear.EnsureWorkYearWritable(&program.WorkYear); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -448,7 +499,17 @@ func (h *Handler) SubmitProgram(c *gin.Context) {
 	}
 
 	if !canMutateProgram(user, &program) {
-		c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak mengajukan Program Amal Solih divisi lain"})
+		c.JSON(http.StatusForbidden, gin.H{"error": "Anda tidak berhak mengajukan Program Amal Solih ini"})
+		return
+	}
+
+	if program.IsArchived {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Program Amal Solih sudah diarsipkan dan tidak dapat diajukan"})
+		return
+	}
+
+	if err := workyear.EnsureWorkYearWritable(&program.WorkYear); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": err.Error()})
 		return
 	}
 
@@ -481,5 +542,100 @@ func (h *Handler) SubmitProgram(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{
 		"message": "Program Amal Solih berhasil diajukan untuk persetujuan Keimaman",
 		"data":    program,
+	})
+}
+
+type archiveProgramRequest struct {
+	IsArchived *bool `json:"is_archived" binding:"required"`
+}
+
+func (h *Handler) ArchiveProgram(c *gin.Context) {
+	if _, err := h.getCurrentUser(c); err != nil {
+		c.JSON(http.StatusUnauthorized, gin.H{"error": "Sesi pengguna tidak valid"})
+		return
+	}
+
+	var req archiveProgramRequest
+	if err := c.ShouldBindJSON(&req); err != nil || req.IsArchived == nil {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "Field is_archived (boolean) wajib diisi"})
+		return
+	}
+
+	targetArchived := *req.IsArchived
+	programID := strings.TrimSpace(c.Param("id"))
+	errNotFound := errors.New("program tidak ditemukan")
+	unchanged := false
+	now := time.Now()
+
+	txErr := h.db.Transaction(func(tx *gorm.DB) error {
+		var program models.Program
+		if err := tx.Clauses(clause.Locking{Strength: "UPDATE"}).First(&program, "id = ?", programID).Error; err != nil {
+			if errors.Is(err, gorm.ErrRecordNotFound) {
+				return errNotFound
+			}
+			return err
+		}
+
+		if program.IsArchived == targetArchived {
+			unchanged = true
+			return nil
+		}
+
+		before := gin.H{
+			"code":        program.Code,
+			"name":        program.Name,
+			"status":      program.Status,
+			"is_archived": program.IsArchived,
+		}
+
+		if err := tx.Model(&models.Program{}).Where("id = ?", program.ID).Updates(map[string]any{
+			"is_archived": targetArchived,
+			"updated_at":  now,
+		}).Error; err != nil {
+			return err
+		}
+
+		action := "program.archived"
+		if !targetArchived {
+			action = "program.unarchived"
+		}
+		after := gin.H{
+			"code":        program.Code,
+			"name":        program.Name,
+			"status":      program.Status,
+			"is_archived": targetArchived,
+		}
+		audit.Record(tx, c, action, "program", program.ID, before, after)
+		return nil
+	})
+
+	if txErr != nil {
+		if errors.Is(txErr, errNotFound) {
+			c.JSON(http.StatusNotFound, gin.H{"error": "Program Amal Solih tidak ditemukan"})
+			return
+		}
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Gagal memperbarui status arsip Program Amal Solih"})
+		return
+	}
+
+	var updated models.Program
+	h.preloadProgram(h.db).First(&updated, "id = ?", programID)
+	populateTotalBudget(&updated)
+
+	msg := "Program Amal Solih berhasil diarsipkan"
+	if !targetArchived {
+		msg = "Program Amal Solih berhasil dibuka kembali dari arsip"
+	}
+	if unchanged {
+		if targetArchived {
+			msg = "Program Amal Solih sudah berada dalam status arsip"
+		} else {
+			msg = "Program Amal Solih sudah berstatus aktif"
+		}
+	}
+
+	c.JSON(http.StatusOK, gin.H{
+		"message": msg,
+		"data":    updated,
 	})
 }
