@@ -19,7 +19,7 @@ function BottomGradient() {
   );
 }
 
-function LoginPage() {
+export function LoginPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [identifier, setIdentifier] = useState("");
